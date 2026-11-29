@@ -7,7 +7,7 @@
              xmlns:m="using:ShogiBoard.Models"
              xmlns:conv="using:ShogiBoard.Converters"
              xmlns:vm="using:ShogiBoard.ViewModels"
-             x:DataType="vm:GameViewModel"
+             x:DataType="vm:IBoardSetViewModel"
              Height="36"
              x:Class="ShogiBoard.Views.Parts.PieceStandView">
             <UserControl.Resources>

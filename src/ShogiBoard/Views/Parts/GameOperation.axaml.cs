@@ -2,9 +2,9 @@ using Avalonia.Controls;
 
 namespace ShogiBoard.Views.Parts;
 
-public partial class UserOperation : UserControl
+public partial class GameOperation : UserControl
 {
-    public UserOperation()
+    public GameOperation()
     {
         InitializeComponent();
     }

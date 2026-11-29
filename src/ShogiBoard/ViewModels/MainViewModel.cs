@@ -1,7 +1,56 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ShogiBoard.Models;
+using ShogiBoard.Services;
 namespace ShogiBoard.ViewModels;
 
-public partial class MainViewModel(SettingViewModel settingViewModel, GameViewModel gameViewModel) : ViewModelBase
+public partial class MainViewModel : ViewModelBase
 {
-    public SettingViewModel SettingViewModel { get; } = settingViewModel;
-    public GameViewModel GameViewModel { get; } = gameViewModel;
+    [ObservableProperty]
+    public partial ObservableObject CurrentContent { get; set;}
+    public SettingViewModel SettingViewModel { get; set; }
+    public GameViewModel GameViewModel { get; set; }
+    public PositionAnalysisViewModel PositionAnalysisViewModel { get; set; }
+
+    private IEngineCommunicationService EngineCommunicator { get; set; }
+    private ITimerService TimerService { get; }
+    public TimerStore TimerStore { get; set; }
+
+    public MainViewModel(
+        SettingViewModel svm, PositionAnalysisViewModel pavm, GameViewModel gvm,
+        IEngineCommunicationService ecs, ITimerService tservice,
+        TimerStore tstore
+    ) {
+        SettingViewModel = svm;
+        GameViewModel = gvm;
+        PositionAnalysisViewModel = pavm;
+        CurrentContent = SettingViewModel;
+        EngineCommunicator = ecs;
+        TimerService = tservice;
+        TimerStore = tstore;
+    }
+
+    [RelayCommand]
+    private void GoToSettings()
+    {
+        CurrentContent = SettingViewModel;
+    }
+
+    [RelayCommand]
+    private void GoToPositionAnalysis()
+    {
+        CurrentContent = PositionAnalysisViewModel;
+    }
+
+    [RelayCommand]
+    private void GoToGame()
+    {
+        CurrentContent = GameViewModel;
+    }
+
+    public void KillEngine()
+    {
+        TimerService.StopTimer(timerStore: TimerStore);
+        EngineCommunicator.Kill();
+    }
 }

@@ -28,6 +28,7 @@ public partial class App : Application
         service.AddTransient<IGameService, GameService>();
         service.AddTransient<IDialogService, DialogService>();
         service.AddTransient<ITimerService, TimerService>();
+        service.AddTransient<PositionAnalysisViewModel>();
         service.AddTransient<GameViewModel>();
         service.AddTransient<PlaybackViewModel>();
         service.AddTransient<SettingViewModel>();

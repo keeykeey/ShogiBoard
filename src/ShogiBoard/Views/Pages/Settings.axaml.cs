@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace ShogiBoard.Views.Templates;
+namespace ShogiBoard.Views.Pages;
 
 public partial class Settings : UserControl
 {

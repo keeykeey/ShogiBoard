@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ShogiBoard.ViewModels"
-        xmlns:templates="using:ShogiBoard.Views.Templates"
+        xmlns:pages="using:ShogiBoard.Views.Pages"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -10,8 +10,24 @@
         x:DataType="vm:MainViewModel"
         WindowStartupLocation="CenterScreen"
         Title="ShogiBoard">
-        <StackPanel>
-					<templates:Settings DataContext="{Binding SettingViewModel}"/>
-					<templates:Game DataContext="{Binding GameViewModel}"/>
+      <Window.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:PositionAnalysisViewModel}">
+          <pages:PositionAnalysis />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GameViewModel}">
+          <pages:Game />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingViewModel}">
+          <pages:Settings />
+        </DataTemplate>
+      </Window.DataTemplates>
+
+      <DockPanel VerticalAlignment="Top">
+        <StackPanel Height="40" DockPanel.Dock="Top" Orientation="Horizontal">
+          <Button Command="{Binding GoToSettingsCommand}">Settings</Button>
+          <Button Command="{Binding GoToPositionAnalysisCommand}">Position Analysis</Button>
+          <Button Command="{Binding GoToGameCommand}">Game</Button>
         </StackPanel>
+	  		<ContentControl DockPanel.Dock="Bottom" Content="{Binding CurrentContent}" />
+      </DockPanel>
 </Window>

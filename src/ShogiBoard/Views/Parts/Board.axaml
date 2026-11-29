@@ -6,7 +6,7 @@
              xmlns:m="using:ShogiBoard.Models"
              xmlns:conv="using:ShogiBoard.Converters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="vm:GameViewModel"
+             x:DataType="vm:IBoardSetViewModel"
              x:Class="ShogiBoard.Views.Parts.Board">
             <UserControl.Resources>
                 <conv:FlipToRotateTransformConverter x:Key="FlipToRotate"/>

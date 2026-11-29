@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace ShogiBoard.ViewModels;
 
-public partial class GameViewModel : ViewModelBase
+public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 {
     public PlaybackViewModel PlaybackViewModel { get; }
     private IEngineCommunicationService EngineCommunicator { get; }
@@ -110,12 +110,6 @@ public partial class GameViewModel : ViewModelBase
         }
         GameService.InitGameState(gameState: GameState, inAGame: false, playerIsBlack: true, blackCanMovePiece: true);
         GameRecordStore.Reset();
-    }
-
-    public void KillEngine()
-    {
-        TimerService.StopTimer(timerStore: TimerStore);
-        EngineCommunicator.Kill();
     }
 
     private async Task<bool> StartEngine()
