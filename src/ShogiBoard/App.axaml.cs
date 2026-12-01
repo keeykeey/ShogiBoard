@@ -20,17 +20,22 @@ public partial class App : Application
     {
         var service = new ServiceCollection();
         service.AddSingleton<GameState>();
-        service.AddSingleton<GameRecordStore>();
+        service.AddSingleton<GameRecordStore<PositionAnalysisMove>>();
+        service.AddSingleton<GameRecordStore<Move>>();
         service.AddSingleton<TimerStore>();
         service.AddSingleton<UsiCommunication>();
         service.AddSingleton<EngineSettingStore>();
         service.AddTransient<IEngineCommunicationService, EngineCommunicationService>();
+        service.AddTransient<IPositionAnalysisService, PositionAnalysisService>();
         service.AddTransient<IGameService, GameService>();
         service.AddTransient<IDialogService, DialogService>();
         service.AddTransient<ITimerService, TimerService>();
         service.AddTransient<PositionAnalysisViewModel>();
         service.AddTransient<GameViewModel>();
-        service.AddTransient<PlaybackViewModel>();
+        service.AddTransient<IMoveApplier<PositionAnalysisMove>, PositionAnalysisMoveApplier>();
+        service.AddTransient<IMoveApplier<Move>, MoveApplier>();
+        service.AddTransient<PlaybackViewModel<PositionAnalysisMove>>();
+        service.AddTransient<PlaybackViewModel<Move>>();
         service.AddTransient<SettingViewModel>();
         service.AddTransient<MainViewModel>();
 

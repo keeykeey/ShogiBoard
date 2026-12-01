@@ -10,12 +10,12 @@ namespace ShogiBoard.ViewModels;
 
 public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewModel
 {
-    public PlaybackViewModel PlaybackViewModel { get; }
+    public PlaybackViewModel<PositionAnalysisMove> PlaybackViewModel { get; }
     private IEngineCommunicationService EngineCommunicator { get; }
-    private IGameService GameService { get; }
+    private IPositionAnalysisService PositionAnalysisService { get; }
     private IDialogService DialogService { get; }
     private GameState GameState { get; set; }
-    private GameRecordStore GameRecordStore { get; set; }
+    private GameRecordStore<PositionAnalysisMove> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
     public TimerStore TimerStore { get; set; }
     private EngineSettingStore EngineSettingStore { get; set; }
@@ -33,17 +33,17 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private IPosition? MoveFrom { get; set; } = null;
 
     public PositionAnalysisViewModel(
-        PlaybackViewModel playbackViewModel,
-        IEngineCommunicationService ecs, IGameService gs, IDialogService ds,
-        GameState gameState, GameRecordStore gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
+        PlaybackViewModel<PositionAnalysisMove> playbackViewModel,
+        IEngineCommunicationService ecs, IPositionAnalysisService pas, IDialogService ds,
+        GameState gameState, GameRecordStore<PositionAnalysisMove> gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
-        GameService  = gs;
+        PositionAnalysisService  = pas;
         DialogService = ds;
         GameState = gameState;
         GameRecordStore = gameRecordStore;
-        GameService.Init9DimBoardData(GameState);
+        PositionAnalysisService.Init9DimBoardData(GameState);
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         TimerStore = timerStore;
@@ -82,7 +82,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     [RelayCommand]
     private async Task InitializeBoard()
     {
-        GameService.InitGameState(gameState: GameState, inAGame: false, playerIsBlack: true, blackCanMovePiece: true);
+        PositionAnalysisService.InitGameState(gameState: GameState, inAGame: false, playerIsBlack: true, blackCanMovePiece: true);
         GameRecordStore.Reset();
     }
 
@@ -103,31 +103,37 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         }
         // TODO
         // if piece is same, flip it or reverse it
-        bool piecePromote = false;
+        bool reversePiece = false;
+        bool samePosition = PositionAnalysisService.IsSamePosition(MoveFrom, pos);
 
-        if (GameService.IsSamePlayersPiece(MoveFrom, pos, GameState))
+        if (samePosition)
+        {
+            reversePiece = true;
+        }
+
+        if (!samePosition && PositionAnalysisService.IsSamePlayersPiece(MoveFrom, pos, GameState))
         {
             Console.WriteLine("same players piece");
             MoveFrom = pos;
             return;
         }
 
-        NextGameState(MoveFrom, pos, piecePromote);
+        bool flip = false;  // TODO : how to get flip from UI
+        NextGameState(MoveFrom, pos, reversePiece, flip);
 
         MoveFrom = null;
     }
 
     public void ClickPieceStand(string piece)
     {
-        if (!GameState.PlayerCanMovePiece) return;
         PieceStandPosition psp = new(piece);
         MoveFrom = psp;
     }
 
-    private void GameRecordSetNext(Move m, string pieceToTake)
+    private void PositionAnalysisRecordSetNext(PositionAnalysisMove m, string pieceToTake)
     {
-        int? score = UsiParser.ExtractScoreOfMove(EngineCommunicator.PopAllResponseStack(), m.ToString());
-        GameRecord gr = new(
+        int score = 0; // TODO
+        GameRecord<PositionAnalysisMove> gr = new(
             move: m,
             pieceTaked: pieceToTake,
             score: score,
@@ -141,13 +147,14 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         GameRecordStore.LinkNext(gr);
     }
 
-    private void NextGameState(IPosition from, Tile to, bool playerDoPromote)
+    private void NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
     {
-        var move = new Move(from, to, playerDoPromote);
-        string pieceToTakeOrEmpty = GameState.Board.Get(rank: to.Ranks, file: to.Files);
-        GameRecordSetNext(move, pieceToTakeOrEmpty);
-
-        GameService.BoardDataNext(move.MoveFrom, move.MoveTo, move.DoPromote, GameState);
-        GameService.NextTurn(GameState);
+        var move = new PositionAnalysisMove(from, to, reverse, flip);
+        string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
+        if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))
+        {
+            PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty);
+            PositionAnalysisService.NextTurn(GameState);
+        }
     }
 }

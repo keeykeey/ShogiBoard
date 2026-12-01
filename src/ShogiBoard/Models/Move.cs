@@ -3,12 +3,12 @@ namespace ShogiBoard.Models;
 
 // promote: 7g7f+
 // move from piece stand: P*5e
-public struct Move
+public readonly record struct Move
 {
-    public IPosition MoveFrom { get; set; }
-    public Tile MoveTo { get; set; }
+    public IPosition MoveFrom { get; }
+    public Tile MoveTo { get; }
     public bool DoPromote { get; } = false;
-    private string DoPromoteChar { get; set; } = "";
+    private string DoPromoteChar { get; } = "";
 
     public Move(IPosition moveFrom, Tile moveTo, bool doPromote = false)
     {
@@ -57,4 +57,17 @@ public struct Move
     }
 
     public override readonly string ToString() =>  $"{MoveFrom.MovePosition()}{MoveTo.MovePosition()}{DoPromoteChar}";
+}
+
+
+// reverse: 7g7f+
+// move from piece stand: P*5e
+// move from tile to piece stand: 5eP*
+// move from piece stand to piece stand: P*p*
+public readonly record struct PositionAnalysisMove(IPosition from, IPosition to, bool reverse, bool flip)
+{
+    public IPosition MoveFrom { get; } = from;
+    public IPosition MoveTo { get; } = to;
+    public bool DoReverse { get; } = reverse;
+    public bool DoFlip { get; } = flip;
 }

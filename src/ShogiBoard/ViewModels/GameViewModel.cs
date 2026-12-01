@@ -11,13 +11,13 @@ namespace ShogiBoard.ViewModels;
 
 public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 {
-    public PlaybackViewModel PlaybackViewModel { get; }
+    public PlaybackViewModel<Move> PlaybackViewModel { get; }
     private IEngineCommunicationService EngineCommunicator { get; }
     private IGameService GameService { get; }
     private IDialogService DialogService { get; }
     private ITimerService TimerService { get; }
     private GameState GameState { get; set; }
-    private GameRecordStore GameRecordStore { get; set; }
+    private GameRecordStore<Move> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
     public TimerStore TimerStore { get; set; }
     private EngineSettingStore EngineSettingStore { get; set; }
@@ -33,9 +33,9 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     public GameTime BottomGameTime => IsFlipped ? TimerStore.WhiteTimeLeft : TimerStore.BlackTimeLeft;
 
     public GameViewModel(
-        PlaybackViewModel playbackViewModel,
+        PlaybackViewModel<Move> playbackViewModel,
         IEngineCommunicationService ecs, IGameService gs, IDialogService ds, ITimerService timerService,
-        GameState gameState, GameRecordStore gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
+        GameState gameState, GameRecordStore<Move> gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
@@ -210,7 +210,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     private void GameRecordSetNext(Move m, string pieceToTake)
     {
         int? score = UsiParser.ExtractScoreOfMove(EngineCommunicator.PopAllResponseStack(), m.ToString());
-        GameRecord gr = new(
+        GameRecord<Move> gr = new(
             move: m,
             pieceTaked: pieceToTake,
             score: score,

@@ -8,7 +8,7 @@ public class GameRecordTest
     public void GameRecord_ConstructTest()
     {
         Move m = new("5a5b", false);
-        GameRecord gr = new(
+        GameRecord<Move> gr = new(
             move: m, pieceTaked: "p", score: 100,
             byoyomiBlack: 1, timeControlMinBlack: 2, timeControlSecBlack: 3,
             byoyomiWhite: 4, timeControlMinWhite: 5, timeControlSecWhite: 6);
@@ -22,7 +22,7 @@ public class GameRecordTest
         Assert.Equal(5, gr.TimeControlMinWhite);
         Assert.Equal(6, gr.TimeControlSecWhite);
 
-        GameRecord gr2 = new(m);
+        GameRecord<Move> gr2 = new(m);
         Assert.Equal(m, gr2.Move);
         Assert.Equal(string.Empty, gr2.PieceTaked);
         Assert.Null(gr2.Score);
@@ -40,9 +40,9 @@ public class GameRecordTest
         Move m = new("5i5h", true);
         Move m2 = new("5a5b", false);
         Move m3 = new("4a4b", false);
-        GameRecord gr = new(m);
-        GameRecord gr2 = new(m2);
-        GameRecord gr3 = new(m3);
+        GameRecord<Move> gr = new(m);
+        GameRecord<Move> gr2 = new(m2);
+        GameRecord<Move> gr3 = new(m3);
 
         gr.LinkNext(gr2);
         gr.SetBranchNext(gr3);
@@ -57,8 +57,8 @@ public class GameRecordTest
     {
         Move m = new("5i5h", true);
         Move m2 = new("5a5b", false);
-        GameRecord gr = new(m);
-        GameRecord gr2 = new(m2);
+        GameRecord<Move> gr = new(m);
+        GameRecord<Move> gr2 = new(m2);
         Assert.Throws<ArgumentException>(() => gr.GetBranchNext(-1));
         Assert.Throws<ArgumentException>(() => gr.GetBranchNext(1));
         gr.SetBranchNext(gr2);
@@ -70,11 +70,11 @@ public class GameRecordTest
     {
         Move m = new("5i5h", true);
         Move m2 = new("5a5b", false);
-        GameRecord gr = new(
+        GameRecord<Move> gr = new(
             move: m,
             byoyomiBlack: 30, timeControlMinBlack: 10, timeControlSecBlack: 0,
             byoyomiWhite: 10, timeControlMinWhite: 8, timeControlSecWhite: 1);
-        GameRecord gr2 = new(
+        GameRecord<Move> gr2 = new(
             move: m2,
             byoyomiBlack: 15, timeControlMinBlack: 5, timeControlSecBlack: 3,
             byoyomiWhite: 9, timeControlMinWhite: 4, timeControlSecWhite: 2);
@@ -101,11 +101,11 @@ public class GameRecordTest
         Move m2 = new("5a5b", false);
         Move m3 = new("P*5e", true);
         Move m4 = new("2d2c+", false);
-        GameRecordStore store = new();
-        GameRecord gr = new(m);
-        GameRecord gr2 = new(m2);
-        GameRecord gr3 = new(m3);
-        GameRecord gr4 = new(m4);
+        GameRecordStore<Move> store = new();
+        GameRecord<Move> gr = new(m);
+        GameRecord<Move> gr2 = new(m2);
+        GameRecord<Move> gr3 = new(m3);
+        GameRecord<Move> gr4 = new(m4);
         store.LinkNext(gr);
         store.LinkNext(gr2);
         store.LinkNext(gr3);
