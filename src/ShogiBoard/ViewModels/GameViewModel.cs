@@ -35,15 +35,16 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     public GameViewModel(
         PlaybackViewModel<Move> playbackViewModel,
         IEngineCommunicationService ecs, IGameService gs, IDialogService ds, ITimerService timerService,
-        GameState gameState, GameRecordStore<Move> gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
+        BoardContextStore<Move> bcs,
+        TimerStore timerStore, EngineSettingStore engineSettingStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
         GameService  = gs;
         DialogService  = ds;
         TimerService = timerService;
-        GameState = gameState;
-        GameRecordStore = gameRecordStore;
+        GameState = bcs.State;
+        GameRecordStore = bcs.Records;
         GameService.Init9DimBoardData(GameState);
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];

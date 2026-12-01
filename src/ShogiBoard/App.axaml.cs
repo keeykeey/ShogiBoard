@@ -19,10 +19,9 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var service = new ServiceCollection();
-        service.AddSingleton<GameState>();
-        service.AddSingleton<GameRecordStore<PositionAnalysisMove>>();
-        service.AddSingleton<GameRecordStore<Move>>();
         service.AddSingleton<TimerStore>();
+        service.AddSingleton<BoardContextStore<PositionAnalysisMove>>();
+        service.AddSingleton<BoardContextStore<Move>>();
         service.AddSingleton<UsiCommunication>();
         service.AddSingleton<EngineSettingStore>();
         service.AddTransient<IEngineCommunicationService, EngineCommunicationService>();

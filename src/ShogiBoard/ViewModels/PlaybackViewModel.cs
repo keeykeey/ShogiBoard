@@ -32,10 +32,11 @@ public abstract partial class PlaybackViewModelBase : ViewModelBase
 }
 
 public class PlaybackViewModel<TMove>(
-    GameState gameState, GameRecordStore<TMove> gameRecordStore, IMoveApplier<TMove> moveApplier
+    BoardContextStore<TMove> bcs,
+    IMoveApplier<TMove> moveApplier
 ) : PlaybackViewModelBase {
-    private GameState GameState { get; } = gameState;
-    private GameRecordStore<TMove> GameRecordStore { get; } = gameRecordStore;
+    private GameState GameState { get; } = bcs.State;
+    private GameRecordStore<TMove> GameRecordStore { get; } = bcs.Records;
     private IMoveApplier<TMove> MoveApplier { get; } = moveApplier;
 
     protected override bool StepPrev()

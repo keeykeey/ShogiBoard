@@ -15,14 +15,14 @@ public class PlaybackViewModelTest
 
     private static (PlaybackViewModel<PositionAnalysisMove> vm, GameRecordStore<PositionAnalysisMove> store, FakeApplier<PositionAnalysisMove> applier) Setup(int moves)
     {
-        var store = new GameRecordStore<PositionAnalysisMove>();
+        var boardContextStore = new BoardContextStore<PositionAnalysisMove>();
         for (int i = 1; i <= moves; i++)
         {
             var m = new PositionAnalysisMove(new Tile(7, 7), new Tile(7, 6), reverse: false, flip: false);
-            store.LinkNext(new GameRecord<PositionAnalysisMove>(m, pieceTaked: $"{i}"));
+            boardContextStore.Records.LinkNext(new GameRecord<PositionAnalysisMove>(m, pieceTaked: $"{i}"));
         }
         var applier = new FakeApplier<PositionAnalysisMove>();
-        return (new PlaybackViewModel<PositionAnalysisMove>(new GameState(), store, applier), store, applier);
+        return (new PlaybackViewModel<PositionAnalysisMove>(boardContextStore, applier), boardContextStore.Records, applier);
     }
 
     [Fact]

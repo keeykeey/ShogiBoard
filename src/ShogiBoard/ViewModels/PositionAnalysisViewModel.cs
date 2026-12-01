@@ -17,7 +17,6 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private GameState GameState { get; set; }
     private GameRecordStore<PositionAnalysisMove> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
-    public TimerStore TimerStore { get; set; }
     private EngineSettingStore EngineSettingStore { get; set; }
 
     [ObservableProperty]
@@ -27,26 +26,27 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     public ObservableCollection<PieceOnStand> TopPieceStand    => IsFlipped ? GameState.BlackPieceStand.Data : GameState.WhitePieceStand.Data;
     public ObservableCollection<PieceOnStand> BottomPieceStand => IsFlipped ? GameState.WhitePieceStand.Data : GameState.BlackPieceStand.Data;
 
-    public GameTime TopGameTime => IsFlipped ? TimerStore.BlackTimeLeft : TimerStore.WhiteTimeLeft;
-    public GameTime BottomGameTime => IsFlipped ? TimerStore.WhiteTimeLeft : TimerStore.BlackTimeLeft;
+    // TODO: read time from kifu, set it to GameRecordStore, and set them to TopGameTime, BottomGameTime
+    public GameTime TopGameTime => new(0, 0, 0);
+    public GameTime BottomGameTime => new(0, 0, 0);
 
     private IPosition? MoveFrom { get; set; } = null;
 
     public PositionAnalysisViewModel(
         PlaybackViewModel<PositionAnalysisMove> playbackViewModel,
         IEngineCommunicationService ecs, IPositionAnalysisService pas, IDialogService ds,
-        GameState gameState, GameRecordStore<PositionAnalysisMove> gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
+        BoardContextStore<PositionAnalysisMove> bcs,
+        EngineSettingStore engineSettingStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
         PositionAnalysisService  = pas;
         DialogService = ds;
-        GameState = gameState;
-        GameRecordStore = gameRecordStore;
+        GameState = bcs.State;
+        GameRecordStore = bcs.Records;
         PositionAnalysisService.Init9DimBoardData(GameState);
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
-        TimerStore = timerStore;
         EngineSettingStore = engineSettingStore;
     }
 
@@ -137,12 +137,12 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             move: m,
             pieceTaked: pieceToTake,
             score: score,
-            byoyomiBlack: TimerStore.BlackTimeLeft.ByoyomiSec,
-            timeControlMinBlack: TimerStore.BlackTimeLeft.TimeControlMin,
-            timeControlSecBlack: TimerStore.BlackTimeLeft.TimeControlSec,
-            byoyomiWhite: TimerStore.WhiteTimeLeft.ByoyomiSec,
-            timeControlMinWhite: TimerStore.WhiteTimeLeft.TimeControlMin,
-            timeControlSecWhite: TimerStore.WhiteTimeLeft.TimeControlSec);
+            byoyomiBlack: 0,
+            timeControlMinBlack: 0,
+            timeControlSecBlack: 0,
+            byoyomiWhite: 0,
+            timeControlMinWhite: 0,
+            timeControlSecWhite: 0);
 
         GameRecordStore.LinkNext(gr);
     }
