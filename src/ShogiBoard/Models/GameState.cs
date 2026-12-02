@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -99,6 +100,19 @@ public class BoardRank : INotifyPropertyChanged
                 throw new System.Exception($"Got unexpected file({file})");
         }
     }
+
+    public IEnumerable Files()
+    {
+        yield return One;
+        yield return Two;
+        yield return Three;
+        yield return Four;
+        yield return Five;
+        yield return Six;
+        yield return Seven;
+        yield return Eight;
+        yield return Nine;
+    }
 }
 
 public class Board
@@ -169,6 +183,19 @@ public class Board
             default:
                 throw new System.Exception($"Got unexpected file({file})");
         }
+    }
+
+    public IEnumerable Ranks()
+    {
+        yield return A;
+        yield return B;
+        yield return C;
+        yield return D;
+        yield return E;
+        yield return F;
+        yield return G;
+        yield return H;
+        yield return I;
     }
 }
 

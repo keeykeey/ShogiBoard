@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using ShogiBoard.Models;
 using System.Threading.Tasks;
-using System.Threading;
+using System.Linq;
 
 namespace ShogiBoard.Services;
 
@@ -12,8 +12,9 @@ public interface IEngineCommunicationService
     void Send(EngineSessionStore ess, string m);
     Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null);
     Task StartAsync(EngineSessionStore ess);
-    Task<string> SendSfen(EngineSessionStore ess, IEnumerable<Move> moves, GameTime bgt, GameTime wgt, int byoyomiMiliSec);
+    Task<string> SendSfen(EngineSessionStore ess, string sfen, GameTime bgt, GameTime wgt, int byoyomiMiliSec);
     string CreateSfen(IEnumerable<Move> moves);
+    string CreateSfen(GameState gameState, IEnumerable<Move>? moves, int turnCount);
     void Quit(EngineSessionStore ess);
     void Kill(EngineSessionStore ess);
     void NewGame(EngineSessionStore ess);
@@ -107,9 +108,8 @@ public class EngineCommunicationService : IEngineCommunicationService
 
     }
 
-    public async Task<string> SendSfen(EngineSessionStore ess, IEnumerable<Move> moves, GameTime bgt, GameTime wgt, int byoyomiMiliSec)
+    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, GameTime bgt, GameTime wgt, int byoyomiMiliSec)
     {
-        string sfen = CreateSfen(moves);
         Send(ess, sfen);
         string bestMove = await SendAsync(
             ess,
@@ -125,6 +125,63 @@ public class EngineCommunicationService : IEngineCommunicationService
         string moves = string.Join(" ", _moves);
         string sfen = UsiMessage.SFEN_BASE_TEXT + moves;
         return sfen;
+    }
+
+    public string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1)
+    {
+        string position = BoardToPosition(gameState.Board);
+
+        string turn = gameState.BlackCanMovePiece ? "b" : "w";
+        string blackPieceOnStand = string.Join("", gameState.BlackPieceStand.Data.Select(p => p.Count > 1 ? $"{p.Piece}{p.Count}" : p.Piece));
+        string whitePieceOnStand = string.Join("", gameState.WhitePieceStand.Data.Select(p => p.Count > 1 ? $"{p.Piece}{p.Count}" : p.Piece));
+        List<string> list = ["position", position, turn, $"{blackPieceOnStand}{whitePieceOnStand}", $"- {turnCount}"];
+
+        if (moves is not null)
+        {
+            string m = string.Join(" ", moves);
+            list.Add($"moves {m}");
+        }
+
+        string sfen = string.Join(" ", list.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        return sfen;
+    }
+
+    private static string BoardToPosition(Board b)
+    {
+        List<string> ranks = [];
+        foreach (BoardRank boardRank in b.Ranks() )
+        {
+            int c = 0;
+            string rank = "";
+            foreach(string piece in boardRank.Files())
+            {
+                // Files() returns from One to Nine.
+                // File Nine should be at the left. And File One should be at the right.
+                if (piece == string.Empty)
+                {
+                    c += 1;
+                    continue;
+                }
+                else
+                {
+                    if (c > 0)
+                    {
+                        rank = $"{piece}{c}{rank}";
+                    }
+                    else
+                    {
+                        rank = $"{piece}{rank}";
+                    }
+                    c = 0;
+                }
+            }
+            if (c > 0) rank =  $"{c}{rank}";
+            ranks.Add(rank);
+        }
+
+        string position = string.Join("/", ranks);
+        return position;
     }
 
     public void Quit(EngineSessionStore ess)

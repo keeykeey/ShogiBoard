@@ -245,9 +245,10 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         try
         {
             IEnumerable<Move> moves = GameRecordStore.Moves();
+            string sfen = EngineCommunicator.CreateSfen(moves);
             string bestMoveResponse = await EngineCommunicator.SendSfen(
                 EngineSessionStore,
-                moves,
+                sfen,
                 TimerStore.BlackTimeLeft,
                 TimerStore.WhiteTimeLeft,
                 GameState.PlayerIsBlack ? TimerStore.WhiteTimeLeft.ByoyomiMiliSec : TimerStore.BlackTimeLeft.ByoyomiMiliSec);
