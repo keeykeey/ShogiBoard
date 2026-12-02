@@ -265,7 +265,9 @@ public class GameServiceTest
     [InlineData("9/9/9/9/4b4/9/9/9/9", "b", "4d5e", "", false)]
     [InlineData("9/9/9/9/8L/9/9/9/9", "L", "1i1e", "p", true)]
     [InlineData("9/9/9/9/8l/9/9/9/9", "l", "1a1e", "S", false)]
-    public void BoardDataPrev_RestorePieceFromTileToTileTest_PositiveBoundary(
+    [InlineData("9/9/9/9/4G4/9/9/9/9", "G", "G*5e", "", true)]
+    [InlineData("9/9/9/9/4s4/9/9/9/9", "s", "s*5e", "", false)]
+    public void BoardDataPrev_RestorePieceMovementTest_PositiveBoundary(
         string sfen, string movingPiece, string howMoved, string pieceTaked, bool restoreBlackPlayersMove)
     {
         GameService service = new();
@@ -293,8 +295,9 @@ public class GameServiceTest
 
         service.SetBoardData(gs, sfen);
         // note: When executing BoardDataPrev(), piece moves from Move.MoveTo to Move.MoveFrom.
-        service.BoardDataPrev(m.MoveTo, m.MoveFrom, m.DoPromote, string.Empty, gs);
-        Assert.Equal("", gs.Board.Get(file: m.MoveTo.Files, rank: m.MoveTo.Ranks));
+        service.BoardDataPrev(m.MoveTo, m.MoveFrom, m.DoPromote, pieceTaked, gs);
+        // Assert.Equal("", gs.Board.Get(file: m.MoveTo.Files, rank: m.MoveTo.Ranks));
+        Assert.Equal(pieceTaked, gs.Board.Get(file: m.MoveTo.Files, rank: m.MoveTo.Ranks));
 
         // note: When executing BoardDataPrev(), piece moves from Move.MoveTo to Move.MoveFrom.
         if (m.MoveFrom is Tile from)
