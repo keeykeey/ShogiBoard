@@ -19,20 +19,23 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var service = new ServiceCollection();
+        // store
         service.AddSingleton<TimerStore>();
         service.AddSingleton<BoardContextStore<PositionAnalysisMove>>();
         service.AddSingleton<BoardContextStore<Move>>();
         service.AddSingleton<UsiCommunication>();
-        service.AddSingleton<EngineSettingStore>();
+        service.AddSingleton<EngineSessionStore>();
+        // service
         service.AddTransient<IEngineCommunicationService, EngineCommunicationService>();
         service.AddTransient<IPositionAnalysisService, PositionAnalysisService>();
         service.AddTransient<IGameService, GameService>();
         service.AddTransient<IDialogService, DialogService>();
         service.AddTransient<ITimerService, TimerService>();
-        service.AddTransient<PositionAnalysisViewModel>();
-        service.AddTransient<GameViewModel>();
         service.AddTransient<IMoveApplier<PositionAnalysisMove>, PositionAnalysisMoveApplier>();
         service.AddTransient<IMoveApplier<Move>, MoveApplier>();
+        // view model
+        service.AddTransient<PositionAnalysisViewModel>();
+        service.AddTransient<GameViewModel>();
         service.AddTransient<PlaybackViewModel<PositionAnalysisMove>>();
         service.AddTransient<PlaybackViewModel<Move>>();
         service.AddTransient<SettingViewModel>();

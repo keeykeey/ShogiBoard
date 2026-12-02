@@ -64,10 +64,10 @@ public readonly record struct Move
 // move from piece stand: P*5e
 // move from tile to piece stand: 5eP*
 // move from piece stand to piece stand: P*p*
-public readonly record struct PositionAnalysisMove(IPosition from, IPosition to, bool reverse, bool flip)
+public readonly record struct PositionAnalysisMove(IPosition From, IPosition To, bool Reverse, bool Flip)
 {
-    public IPosition MoveFrom { get; } = from;
-    public IPosition MoveTo { get; } = to;
-    public bool DoReverse { get; } = reverse;
-    public bool DoFlip { get; } = flip;
+    public IPosition MoveFrom { get; } = From;
+    public IPosition MoveTo { get; } = To;
+    public bool DoReverse { get; } = Reverse;
+    public bool DoFlip { get; } = Flip;
 }

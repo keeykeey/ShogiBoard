@@ -17,7 +17,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private GameState GameState { get; set; }
     private GameRecordStore<PositionAnalysisMove> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
-    private EngineSettingStore EngineSettingStore { get; set; }
+    private EngineSessionStore EngineSessionStore { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
@@ -36,7 +36,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         PlaybackViewModel<PositionAnalysisMove> playbackViewModel,
         IEngineCommunicationService ecs, IPositionAnalysisService pas, IDialogService ds,
         BoardContextStore<PositionAnalysisMove> bcs,
-        EngineSettingStore engineSettingStore
+        EngineSessionStore engineSeessionStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
@@ -47,21 +47,16 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         PositionAnalysisService.Init9DimBoardData(GameState);
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
-        EngineSettingStore = engineSettingStore;
+        EngineSessionStore = engineSeessionStore;
     }
 
     [RelayCommand]
     private async Task StartAnalysis()
     {
-        if (GameState.InAGame)
-        {
-            await DialogService.ShowMessageAsync(title: "Error", "You can't initialize board while you are in a game", onCloseText: "ok", h: 120, w: 240);
-            return;
-        }
         try
         {
-            await EngineCommunicator.StartAsync(EngineSettingStore.EnginePath);
-            EngineCommunicator.NewGame();
+            await EngineCommunicator.StartAsync(EngineSessionStore);
+            EngineCommunicator.NewGame(EngineSessionStore);
         }
         catch (TimeoutException e)
         {
@@ -101,11 +96,11 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             }
             return;
         }
-        // TODO
-        // if piece is same, flip it or reverse it
+
         bool reversePiece = false;
         bool samePosition = PositionAnalysisService.IsSamePosition(MoveFrom, pos);
 
+        // if piece is same, reverse it
         if (samePosition)
         {
             reversePiece = true;

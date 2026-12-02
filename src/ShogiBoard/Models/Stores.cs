@@ -1,10 +1,18 @@
+using System;
 using System.Threading;
+using System.Diagnostics;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace ShogiBoard.Models;
 
-public class EngineSettingStore
+public class EngineSessionStore
 {
     public string EnginePath { get; set; } = string.Empty;
+    public Process? EngineProcess { get; set; }
+    public Stack<string> ResponseStacks = [];
+    public Lock Lock  = new();
+    public (Func<string, bool> IsResponse, TaskCompletionSource<string> Tcs)? Pending;
 }
 
 public class BoardContextStore<TMove>

@@ -149,9 +149,9 @@ public class PositionAnalysisService : IPositionAnalysisService
     {
         if (from is Tile fromTile1 && to is Tile toTile1)
         {
-            string movingPiece = reverse
-              ? ReversePiece($"{state.Board.Get(rank: fromTile1.Ranks, file: fromTile1.Files)}")
-              : state.Board.Get(rank: fromTile1.Ranks, file: fromTile1.Files);
+            string _piece = state.Board.Get(rank: fromTile1.Ranks, file: fromTile1.Files);
+            if (!PieceReversable(_piece) && reverse) return false;
+            string movingPiece = reverse ? ReversePiece(_piece) : _piece;
             // piece may reverse. so don't return if IsSamePosition() is true.
             string pieceToBeTaken = IsSamePosition(fromTile1, toTile1) ? string.Empty : state.Board.Get(rank: toTile1.Ranks, file: toTile1.Files);
             state.Board.Set(rank: fromTile1.Ranks, file: fromTile1.Files, string.Empty);
@@ -167,9 +167,7 @@ public class PositionAnalysisService : IPositionAnalysisService
         }
         else if (from is Tile fromTile2 && to is PieceStandPosition toPsp2)
         {
-            string movingPiece = reverse
-              ? ReversePiece($"{state.Board.Get(rank: fromTile2.Ranks, file: fromTile2.Files)}")
-              : state.Board.Get(rank: fromTile2.Ranks, file: fromTile2.Files);
+            string movingPiece = state.Board.Get(rank: fromTile2.Ranks, file: fromTile2.Files);
             state.Board.Set(rank: fromTile2.Ranks, file: fromTile2.Files, string.Empty);
             if (toPsp2.IsBlack)
             {
@@ -224,9 +222,9 @@ public class PositionAnalysisService : IPositionAnalysisService
     {
         if (from is Tile fromTile1 && to is Tile toTile1)
         {
-            string movingPiece = reversed
-                ? ReversePiece($"{state.Board.Get(rank: fromTile1.Ranks, file: fromTile1.Files)}")
-                : $"{state.Board.Get(rank: fromTile1.Ranks, file: fromTile1.Files)}";
+            string _piece = state.Board.Get(rank: fromTile1.Ranks, file: fromTile1.Files);
+            if (!PieceReversable(_piece) && reversed) return false;
+            string movingPiece = reversed ? ReversePiece(_piece) : _piece;
             state.Board.Set(rank: fromTile1.Ranks, file: fromTile1.Files, piece: pieceTaked);
             state.Board.Set(rank: toTile1.Ranks, file: toTile1.Files, movingPiece);
             if (WhiteOwns(pieceTaked))
@@ -359,11 +357,10 @@ public class PositionAnalysisService : IPositionAnalysisService
 
     private static string ReversePiece(string piece)
     {
-        if (!PieceReversable(piece)) return piece;
         if (piece.Length > 1 && piece[0].Equals('+')) return piece.Replace("+", "");
         if (piece.Length == 1 && !piece[0].Equals('+')) return $"+{piece}";
 
-        throw new ArgumentException("Unexpected piece string format");
+        throw new ArgumentException($"Unexpected piece string format ({piece})");
     }
 
     private static bool PieceReversable(string piece)

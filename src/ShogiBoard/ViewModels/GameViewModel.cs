@@ -20,7 +20,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     private GameRecordStore<Move> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
     public TimerStore TimerStore { get; set; }
-    private EngineSettingStore EngineSettingStore { get; set; }
+    private EngineSessionStore EngineSessionStore { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
@@ -36,7 +36,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         PlaybackViewModel<Move> playbackViewModel,
         IEngineCommunicationService ecs, IGameService gs, IDialogService ds, ITimerService timerService,
         BoardContextStore<Move> bcs,
-        TimerStore timerStore, EngineSettingStore engineSettingStore
+        TimerStore timerStore, EngineSessionStore engineSessionStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
@@ -49,7 +49,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         TimerStore = timerStore;
-        EngineSettingStore = engineSettingStore;
+        EngineSessionStore = engineSessionStore;
     }
 
     private IPosition? MoveFrom { get; set; } = null;
@@ -62,7 +62,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
             bool ok = await DialogService.ShowConfirmAsync(title: "Start new game", "Are you sure you quit current game and start new?", yes: "yes", no: "no", h: 120, w: 240);
             if (!ok) return;
 
-            EngineCommunicator.GameDraw();
+            EngineCommunicator.GameDraw(EngineSessionStore);
         }
 
         bool started = await StartEngine();
@@ -76,7 +76,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         
         GameRecordStore.Reset();
 
-        EngineCommunicator.NewGame();
+        EngineCommunicator.NewGame(EngineSessionStore);
         TimerService.RestartTimer(timerStore: TimerStore, turnIsBlack: GameState.BlackCanMovePiece, TimeLose);
 
         if (!playerIsBlack)
@@ -90,8 +90,8 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     {
         TimerService.StopTimer(timerStore: TimerStore);
         GameState.InAGame = false;
-        EngineCommunicator.GameDraw();
-        EngineCommunicator.Quit();
+        EngineCommunicator.GameDraw(EngineSessionStore);
+        EngineCommunicator.Quit(EngineSessionStore);
         ClearMoveFrom();
     }
 
@@ -115,7 +115,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 
     private async Task<bool> StartEngine()
     {
-        if (EngineSettingStore.EnginePath == string.Empty)
+        if (EngineSessionStore.EnginePath == string.Empty)
         {
             await DialogService.ShowMessageAsync(title: "Engine is not selected", message: "Please select engine path", onCloseText: "ok", h: 120, w: 240);
             return false;
@@ -123,7 +123,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 
         try
         {
-            await EngineCommunicator.StartAsync(EngineSettingStore.EnginePath);
+            await EngineCommunicator.StartAsync(EngineSessionStore);
             return true;
         }
         catch (TimeoutException e)
@@ -210,7 +210,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 
     private void GameRecordSetNext(Move m, string pieceToTake)
     {
-        int? score = UsiParser.ExtractScoreOfMove(EngineCommunicator.PopAllResponseStack(), m.ToString());
+        int? score = UsiParser.ExtractScoreOfMove(EngineCommunicator.PopAllResponseStack(EngineSessionStore), m.ToString());
         GameRecord<Move> gr = new(
             move: m,
             pieceTaked: pieceToTake,
@@ -246,6 +246,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         {
             IEnumerable<Move> moves = GameRecordStore.Moves();
             string bestMoveResponse = await EngineCommunicator.SendSfen(
+                EngineSessionStore,
                 moves,
                 TimerStore.BlackTimeLeft,
                 TimerStore.WhiteTimeLeft,

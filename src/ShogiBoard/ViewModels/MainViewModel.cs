@@ -14,12 +14,13 @@ public partial class MainViewModel : ViewModelBase
 
     private IEngineCommunicationService EngineCommunicator { get; set; }
     private ITimerService TimerService { get; }
+    private EngineSessionStore EngineSessionStore { get; set; }
     public TimerStore TimerStore { get; set; }
 
     public MainViewModel(
         SettingViewModel svm, PositionAnalysisViewModel pavm, GameViewModel gvm,
         IEngineCommunicationService ecs, ITimerService tservice,
-        TimerStore tstore
+        EngineSessionStore ess, TimerStore tstore
     ) {
         SettingViewModel = svm;
         GameViewModel = gvm;
@@ -27,6 +28,7 @@ public partial class MainViewModel : ViewModelBase
         CurrentContent = SettingViewModel;
         EngineCommunicator = ecs;
         TimerService = tservice;
+        EngineSessionStore = ess;
         TimerStore = tstore;
     }
 
@@ -51,6 +53,6 @@ public partial class MainViewModel : ViewModelBase
     public void KillEngine()
     {
         TimerService.StopTimer(timerStore: TimerStore);
-        EngineCommunicator.Kill();
+        EngineCommunicator.Kill(EngineSessionStore);
     }
 }

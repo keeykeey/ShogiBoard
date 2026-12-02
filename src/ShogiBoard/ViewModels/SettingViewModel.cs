@@ -4,10 +4,10 @@ using ShogiBoard.Models;
 
 namespace ShogiBoard.ViewModels;
 
-public partial class SettingViewModel(EngineSettingStore engineSettingStore, TimerStore timerStore) : ViewModelBase
+public partial class SettingViewModel(EngineSessionStore engineSessionStore, TimerStore timerStore) : ViewModelBase
 {
     public TimerStore TimerStore { get; set; } = timerStore;
-    private EngineSettingStore EngineSettingStore { get; set; } = engineSettingStore;
+    private EngineSessionStore EngineSessionStore { get; set; } = engineSessionStore;
     public ObservableCollection<int> Byoyomi { get; } = [5, 10, 30, 60];
     public ObservableCollection<int> TimeMinutes { get; } = [5, 10, 15, 30, 60, 120, 180];
 
@@ -19,6 +19,6 @@ public partial class SettingViewModel(EngineSettingStore engineSettingStore, Tim
 
     public void SetEnginePath(string path)
     {
-        EngineSettingStore.EnginePath = path;
+        EngineSessionStore.EnginePath = path;
     }
 }
