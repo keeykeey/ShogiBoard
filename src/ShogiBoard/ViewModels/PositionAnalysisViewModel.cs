@@ -202,7 +202,9 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             sfen,
             EngineSessionStore.BtimePositionAnalysis,
             EngineSessionStore.WtimePositionAnalysis,
-            EngineSessionStore.ByoyomiPositionAnalysis);
+            EngineSessionStore.ByoyomiPositionAnalysis,
+            EngineSessionStore.MultiPV
+            );
         string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
         Console.WriteLine($"[Best Move]: {bestMove}");
         if (bestMove == UsiMessage.RESIGN)

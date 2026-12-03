@@ -16,6 +16,7 @@ public class EngineSessionStore
     public int BtimePositionAnalysis { get; set; } = 0;
     public int WtimePositionAnalysis { get; set; } = 0;
     public int ByoyomiPositionAnalysis { get; set; } = 3 * 1000;
+    public int MultiPV { get; set; } = 3;
 }
 
 public class BoardContextStore<TMove>

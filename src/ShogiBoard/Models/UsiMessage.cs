@@ -21,7 +21,8 @@ public static class UsiMessage
     public static readonly string LOSE = "lose";
     public static readonly string DRAW = "draw";
     public static readonly string QUIT = "quit";
-
+    public static string SET_OPTION(string name, string value) => $"setoption name {name} value {value}";
+    public static readonly string MULTI_PV = "MultiPV";
 }
 
 public partial class UsiParser

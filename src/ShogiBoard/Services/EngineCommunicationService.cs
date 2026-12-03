@@ -12,7 +12,7 @@ public interface IEngineCommunicationService
     void Send(EngineSessionStore ess, string m);
     Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null);
     Task StartAsync(EngineSessionStore ess, Action<string>? responseReceived);
-    Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec);
+    Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1);
     string CreateSfen(IEnumerable<Move> moves);
     string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1);
     void Quit(EngineSessionStore ess);
@@ -108,9 +108,10 @@ public class EngineCommunicationService : IEngineCommunicationService
 
     }
 
-    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec)
+    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1)
     {
         Send(ess, sfen);
+        if (multipv > 1) Send(ess, UsiMessage.SET_OPTION(name: UsiMessage.MULTI_PV, value: $"{multipv}"));
         string bestMove = await SendAsync(
             ess,
             $"{UsiMessage.GO} btime {btime} wtime {wtime} byoyomi {byoyomiMiliSec}",
