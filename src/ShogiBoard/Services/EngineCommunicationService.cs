@@ -11,7 +11,7 @@ public interface IEngineCommunicationService
 {
     void Send(EngineSessionStore ess, string m);
     Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null);
-    Task StartAsync(EngineSessionStore ess, Action<string>? responseReceived);
+    Task<bool> StartAsync(EngineSessionStore ess, Action<string>? responseReceived);
     Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1);
     string CreateSfen(IEnumerable<Move> moves);
     string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1);
@@ -26,9 +26,9 @@ public interface IEngineCommunicationService
 
 public class EngineCommunicationService : IEngineCommunicationService
 {
-    public async Task StartAsync(EngineSessionStore ess, Action<string>? responseReceived)
+    public async Task<bool> StartAsync(EngineSessionStore ess, Action<string>? responseReceived)
     {
-        if (ess.EngineProcess is { HasExited: false }) return;
+        if (ess.EngineProcess is { HasExited: false }) return false;
 
         var psi = new ProcessStartInfo
         {
@@ -53,6 +53,7 @@ public class EngineCommunicationService : IEngineCommunicationService
         {
             await SendAsync(ess, UsiMessage.USI, response => response == UsiMessage.USI_OK, TimeSpan.FromSeconds(5));
             await SendAsync(ess, UsiMessage.IS_READY, response => response == UsiMessage.READY_OK);
+            return true;
         }
         catch
         {

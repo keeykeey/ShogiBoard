@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Threading.Tasks;
 using System;
+using System.Collections.Generic;
 
 namespace ShogiBoard.ViewModels;
 
@@ -54,10 +55,15 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     {
         try
         {
+            if (GameState.InAGame) return;
+
             // It sends 'usi' and 'isready' to the engine.
-            // If engine is not running, it does nothing.
-            await EngineCommunicator.StartAsync(ess: EngineSessionStore, responseReceived: s => Console.WriteLine($"Response: {s}"));
+            bool ok = await EngineCommunicator.StartAsync(ess: EngineSessionStore, responseReceived: s => EngineSessionStore.ResponseStacks.Push(s));
+            if (!ok) return;
+
+            bool whichTurn = await DialogService.ShowConfirmAsync(title: "black or white", "Choose which turn is it now", yes: "black", no: "white", h: 120, w: 240);
             GameState.InAGame = true;
+            GameState.BlackCanMovePiece = whichTurn;
         }
         catch (TimeoutException e)
         {
@@ -75,7 +81,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         try
         {
             await StartEngine();
-            await LogDebugBestMove();
+            await PostPositionAnalysis();
         }
         catch (Exception e)
         {
@@ -163,11 +169,11 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
 
     private void PositionAnalysisRecordSetNext(PositionAnalysisMove m, string pieceToTake)
     {
-        int score = 0; // TODO
+        Dictionary<int, UsiInfo> usiInfo = UsiParser.ExtractUsiInfos(EngineCommunicator.PopAllResponseStack(EngineSessionStore));
         GameRecord<PositionAnalysisMove> gr = new(
             move: m,
             pieceTaked: pieceToTake,
-            score: score,
+            usiInfo: usiInfo,
             byoyomiBlack: 0,
             timeControlMinBlack: 0,
             timeControlSecBlack: 0,
@@ -176,6 +182,14 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             timeControlSecWhite: 0);
 
         GameRecordStore.LinkNext(gr);
+
+        // TODO: implement View to show
+        foreach(UsiInfo info in usiInfo.Values)
+        {
+            Console.WriteLine($">>>> {info.MultiPv}th");
+            Console.WriteLine($"  >>>> score: {info.Score}");
+            Console.WriteLine($"  >>>> moves: {info.Pv}");
+        }
     }
 
     private async Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
@@ -186,17 +200,15 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
         if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))
         {
-            await LogDebugBestMove();
+            await PostPositionAnalysis();
             PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty);
         }
     }
 
-    // TODO: return best-move, 2th-best-move, 3th-best-move, scores instead of return void.
-    private async Task LogDebugBestMove()
+    private async Task PostPositionAnalysis()
     {
         if (!GameState.InAGame) return;
-        string sfen = EngineCommunicator.CreateSfen(gameState: GameState);
-        Console.WriteLine($"  >>> sfen: {sfen}");
+        string sfen = EngineCommunicator.CreateSfen(gameState: GameState, turnCount: EngineSessionStore.MultiPV);
         string bestMoveResponse = await EngineCommunicator.SendSfen(
             EngineSessionStore,
             sfen,
@@ -206,10 +218,9 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             EngineSessionStore.MultiPV
             );
         string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
-        Console.WriteLine($"[Best Move]: {bestMove}");
         if (bestMove == UsiMessage.RESIGN)
         {
-            // handle resigne
+            // TODO: handle resigne
         }
     }
 }

@@ -46,7 +46,7 @@ public class GameRecordTail : IGameRecord
 public class GameRecord<MoveType>(
     MoveType move,
     string pieceTaked = "",
-    int? score = null,
+    Dictionary<int,UsiInfo>? usiInfo = null,
     int? byoyomiBlack = null,
     int? timeControlMinBlack = null,
     int? timeControlSecBlack = null,
@@ -56,7 +56,7 @@ public class GameRecord<MoveType>(
 ) : IGameRecord {
     public MoveType Move { get; } = move;
     public string PieceTaked { get; } = pieceTaked;
-    public int? Score { get; } = score;
+    public Dictionary<int,UsiInfo>? UsiInfo { get; } = usiInfo;
     public int? ByoyomiBlack { get; } = byoyomiBlack;
     public int? TimeControlMinBlack { get; } = timeControlMinBlack;
     public int? TimeControlSecBlack { get; } = timeControlSecBlack;

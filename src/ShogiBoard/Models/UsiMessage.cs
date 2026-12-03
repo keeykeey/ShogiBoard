@@ -24,6 +24,15 @@ public static class UsiMessage
     public static readonly string MULTI_PV = "MultiPV";
 }
 
+public struct UsiInfo(int depth, int multipv, int? score, string pv)
+{
+    public int Depth { get; set; } = depth;
+    public int MultiPv { get; set; } = multipv;
+    public int? Score { get; set; } = score;
+    public string Pv { get; set; } = pv;
+    public string[] Pvs { get; set; } =  pv.Split(' ');
+}
+
 
 public partial struct Sfen
 {

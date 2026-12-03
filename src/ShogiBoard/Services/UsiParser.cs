@@ -28,41 +28,52 @@ public partial class UsiParser
     }
 
     // "info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+"
-    [GeneratedRegex(@"^info[\s][\sa-zA-Z0-9]*score[\s]+cp[\s]+(?<score>[-]?[0-9]+)[\s]+.*pv[\s]+(?<move>[a-zA-Z1-9*+]+)")]
-    private static partial Regex MoveAndScoreRegex();
+    // "info depth 23 seldepth 25 multipv 2 score cp -95 nodes 7177268 nps 7460777 hashfull 34 time 962 pv 4a3b 7i6h 3c3d 6h7g 7a7b"
+    // The order of the depth, multipv, score, pv in the usi is not consistant, so we need to extract them separately.
+    [GeneratedRegex(@"depth\s(?<depth>[0-9]+)")]
+    private static partial Regex DepthRegex();
+    [GeneratedRegex(@"multipv\s(?<multipv>[0-9]+)")]
+    private static partial Regex MultiPvRegex();
+    [GeneratedRegex(@"score[\s]+cp[\s]+(?<score>[-]?[0-9]+)")]
+    private static partial Regex ScoreRegex();
+    [GeneratedRegex(@"\spv[\s]+(?<pv>([a-zA-Z1-9*+]+(\s)?)+)")]
+    private static partial Regex PvRegex();
 
-    public static (string move, int? score) ParseMoveAndScore(string usiInfo)
+    public static UsiInfo? ParseUsiInfo(string usiInfo)
     {
-        Match match = MoveAndScoreRegex().Match(usiInfo);
-        if (match.Success)
-        {
-            string move = match.Groups["move"].Value;
-            string _score = match.Groups["score"].Value;
-            int? score = int.TryParse(_score, out var s) ? s : null;
+        Match depthMatch = DepthRegex().Match(usiInfo);
+        Match multipvMatch = MultiPvRegex().Match(usiInfo);
+        Match scoreMatch = ScoreRegex().Match(usiInfo);
+        Match pvMatch = PvRegex().Match(usiInfo);
 
-            return (move, score);
-        }
+        if (!depthMatch.Success || !scoreMatch.Success || !pvMatch.Success) return null;
 
-        return (string.Empty, null);
+        string _depth = depthMatch.Success ? depthMatch.Groups["depth"].Value : string.Empty;
+        string _multipv = multipvMatch.Success ? multipvMatch.Groups["multipv"].Value : string.Empty;
+        string _score = scoreMatch.Success ? scoreMatch.Groups["score"].Value : string.Empty;
+        string pv = pvMatch.Success ? pvMatch.Groups["pv"].Value : string.Empty;
+
+        int depth = int.TryParse(_depth, out var d) ? d : 0;
+        int multipv = int.TryParse(_multipv, out var m) ? m : 0;
+        int score = int.TryParse(_score, out var s) ? s : 0;
+        return new UsiInfo(depth: depth, multipv: multipv, score: score, pv: pv);
     }
 
-    public static int? ExtractScoreOfMove(IEnumerable<string> usiInfos, string move)
+    public static Dictionary<int, UsiInfo> ExtractUsiInfos(IEnumerable<string> texts)
     {
-        Dictionary<string, int> pairs = [];
-        foreach(var info in usiInfos)
+        Dictionary<int, UsiInfo> pairs = [];
+        foreach(var text in texts)
         {
-            (string bm, int? s) = ParseMoveAndScore(info);
-            if (s is int _s)
+            UsiInfo? _usiInfo = ParseUsiInfo(text);
+            if (_usiInfo is UsiInfo usiInfo)
             {
-                pairs.TryAdd(bm, _s);
+                if (usiInfo.Pvs.Length < 1 || usiInfo.Score is null) continue;
+                if (pairs.TryGetValue(usiInfo.MultiPv, out UsiInfo prev) && (prev.Depth >= usiInfo.Depth)) continue;
+
+                pairs[usiInfo.MultiPv] = usiInfo;
             }
         }
 
-        if (pairs.TryGetValue(move, out int score))
-        {
-            return score;
-        }
-
-        return null;
+        return pairs;
     }
 }

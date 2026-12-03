@@ -210,11 +210,10 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 
     private void GameRecordSetNext(Move m, string pieceToTake)
     {
-        int? score = UsiParser.ExtractScoreOfMove(EngineCommunicator.PopAllResponseStack(EngineSessionStore), m.ToString());
         GameRecord<Move> gr = new(
             move: m,
             pieceTaked: pieceToTake,
-            score: score,
+            usiInfo: null,
             byoyomiBlack: TimerStore.BlackTimeLeft.ByoyomiSec,
             timeControlMinBlack: TimerStore.BlackTimeLeft.TimeControlMin,
             timeControlSecBlack: TimerStore.BlackTimeLeft.TimeControlSec,
