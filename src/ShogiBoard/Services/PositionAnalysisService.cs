@@ -12,7 +12,7 @@ public interface IPositionAnalysisService
     bool TryApplyBoardDataNext(IPosition from, IPosition to, bool reverse, GameState state);
     bool TryApplyBoardDataPrev(IPosition from, IPosition to, bool reversed, string pieceTaked, GameState state);
     void InitPieceStand(GameState gameState);
-    void NextTurn(GameState state);
+    bool IsValidMove(IPosition from, IPosition to, GameState gameState);
     bool IsSamePosition(IPosition from, IPosition to);
     bool IsSamePlayersPiece(IPosition from, IPosition to, GameState gameState);
     bool CanPromote(Tile fromTileRank, Tile destTileRank, GameState state);
@@ -89,6 +89,51 @@ public class PositionAnalysisService : IPositionAnalysisService
             {
                 throw new Exception($"Too long width({file}) for the board(rank: {gameState.Board.NRank}, file: {gameState.Board.NFile}). (index: {i}, ch: {ch})");
             }
+        }
+    }
+
+    public bool IsValidMove(IPosition from, IPosition to, GameState gameState)
+    {
+        if (to is not Tile) return false;
+
+        if (from is Tile tile)
+        {
+            string fpiece = gameState.Board.Get(rank: tile.Ranks, file: tile.Files);
+            if (WhiteOwns(fpiece) == gameState.BlackCanMovePiece) return false;
+            if (fpiece.Length < 1) throw new Exception("fpiece has no value");
+
+            IMovement movement = PieceMovementFactory.Get(fpiece);
+            bool moveLong = movement is LanceMovement || movement is BishopMovement || movement is RookMovement || movement is HorseMovement || movement is DragonMovement;
+            bool foundPieceBefore = false;
+            foreach (Tile? dest in movement.Dest(tile))
+            {
+                if (dest is Tile t)
+                {
+                    if (t.Equals(to) && !foundPieceBefore) return true;
+                    if (gameState.Board.Get(rank: t.Ranks, file: t.Files).Length > 0 && moveLong)
+                    {
+                        foundPieceBefore = true;
+                    }
+                    continue;
+                }
+                foundPieceBefore = false;
+            }
+            return false;
+        }
+        else if (from is PieceStandPosition psp)
+        {
+            if (WhiteOwns(psp.PieceChar) == gameState.BlackCanMovePiece) return false;
+            IMovement movement = PieceMovementFactory.Get(psp.PieceChar);
+            foreach (Tile? t in movement.Dest(psp))
+            {
+                if (t == null) continue;
+                if (t.Equals(to)) return true;
+            }
+            return false;
+        }
+        else
+        {
+            throw new ArgumentException($"Unexpected typeof from ({from.GetType()})");
         }
     }
 
@@ -215,6 +260,8 @@ public class PositionAnalysisService : IPositionAnalysisService
             throw new Exception("Unexpected Operation");
         }
 
+        NextTurn(state);
+
         return true;
     }
 
@@ -287,6 +334,8 @@ public class PositionAnalysisService : IPositionAnalysisService
             throw new Exception("Unexpected Operation");
         }
 
+        NextTurn(state);
+
         return true;
     }
 
@@ -302,12 +351,9 @@ public class PositionAnalysisService : IPositionAnalysisService
         }
     }
 
-    public void NextTurn(GameState gs)
+    private static void NextTurn(GameState gs)
     {
-        if (gs.InAGame)
-        {
-            gs.BlackCanMovePiece = !gs.BlackCanMovePiece;
-        }
+        gs.BlackCanMovePiece = !gs.BlackCanMovePiece;
     }
 
     private static bool IsValidPieceChar(char ch)

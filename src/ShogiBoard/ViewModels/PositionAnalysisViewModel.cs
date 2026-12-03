@@ -50,13 +50,14 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         EngineSessionStore = engineSeessionStore;
     }
 
-    [RelayCommand]
-    private async Task StartAnalysis()
+    private async Task StartEngine()
     {
         try
         {
-            await EngineCommunicator.StartAsync(EngineSessionStore);
-            EngineCommunicator.NewGame(EngineSessionStore);
+            // It sends 'usi' and 'isready' to the engine.
+            // If engine is not running, it does nothing.
+            await EngineCommunicator.StartAsync(ess: EngineSessionStore, responseReceived: s => Console.WriteLine($"Response: {s}"));
+            GameState.InAGame = true;
         }
         catch (TimeoutException e)
         {
@@ -66,6 +67,28 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         {
             await DialogService.ShowMessageAsync(title: "Start engine failed", message: $"Error message: {e.Message}", onCloseText: "ok", h: 120, w: 240);
         }
+    }
+
+    [RelayCommand]
+    private async Task StartPositionAnalysis()
+    {
+        try
+        {
+            await StartEngine();
+            await LogDebugBestMove();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"HandleBestMoveFromEngine failed {e.Message}");
+            GameState.InAGame = false;
+        }
+    }
+
+    [RelayCommand]
+    private void StopPositionAnalysis()
+    {
+        EngineCommunicator.Quit(EngineSessionStore);
+        GameState.InAGame = false;
     }
 
     [RelayCommand]
@@ -101,9 +124,22 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         bool samePosition = PositionAnalysisService.IsSamePosition(MoveFrom, pos);
 
         // if piece is same, reverse it
-        if (samePosition)
+        if (GameState.InAGame)
         {
-            reversePiece = true;
+            if (MoveFrom is Tile from)
+            {
+                if (PositionAnalysisService.CanPromote(from, pos, GameState))
+                {
+                    reversePiece = await DialogService.ShowConfirmAsync(
+                        title: "Do you promote ?", message: "Do you promote ?",
+                        yes: "yes", no: "no", h: 120, w: 240
+                    );
+                }
+            }
+        }
+        else
+        {
+            if (samePosition) reversePiece = true;
         }
 
         if (!samePosition && PositionAnalysisService.IsSamePlayersPiece(MoveFrom, pos, GameState))
@@ -114,7 +150,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         }
 
         bool flip = false;  // TODO : how to get flip from UI
-        NextGameState(MoveFrom, pos, reversePiece, flip);
+        await NextGameState(MoveFrom, pos, reversePiece, flip);
 
         MoveFrom = null;
     }
@@ -142,14 +178,36 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         GameRecordStore.LinkNext(gr);
     }
 
-    private void NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
+    private async Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
     {
+        if (GameState.InAGame && !PositionAnalysisService.IsValidMove(from, to, GameState)) return;
+
         var move = new PositionAnalysisMove(from, to, reverse, flip);
         string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
         if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))
         {
+            await LogDebugBestMove();
             PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty);
-            PositionAnalysisService.NextTurn(GameState);
+        }
+    }
+
+    // TODO: return best-move, 2th-best-move, 3th-best-move, scores instead of return void.
+    private async Task LogDebugBestMove()
+    {
+        if (!GameState.InAGame) return;
+        string sfen = EngineCommunicator.CreateSfen(gameState: GameState);
+        Console.WriteLine($"  >>> sfen: {sfen}");
+        string bestMoveResponse = await EngineCommunicator.SendSfen(
+            EngineSessionStore,
+            sfen,
+            EngineSessionStore.BtimePositionAnalysis,
+            EngineSessionStore.WtimePositionAnalysis,
+            EngineSessionStore.ByoyomiPositionAnalysis);
+        string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
+        Console.WriteLine($"[Best Move]: {bestMove}");
+        if (bestMove == UsiMessage.RESIGN)
+        {
+            // handle resigne
         }
     }
 }

@@ -9,7 +9,7 @@ public partial class SettingViewModel(EngineSessionStore engineSessionStore, Tim
     public TimerStore TimerStore { get; set; } = timerStore;
     private EngineSessionStore EngineSessionStore { get; set; } = engineSessionStore;
     public ObservableCollection<int> Byoyomi { get; } = [5, 10, 30, 60];
-    public ObservableCollection<int> TimeMinutes { get; } = [5, 10, 15, 30, 60, 120, 180];
+    public ObservableCollection<int> TimeMinutes { get; } = [0, 5, 10, 15, 30, 60, 120, 180];
 
     [ObservableProperty]
     public partial int ByoyomiSelected { get; set;} = timerStore.TimeSetting.ByoyomiSec;

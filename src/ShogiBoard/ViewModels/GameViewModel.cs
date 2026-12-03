@@ -123,7 +123,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 
         try
         {
-            await EngineCommunicator.StartAsync(EngineSessionStore);
+            await EngineCommunicator.StartAsync(EngineSessionStore, s => Console.WriteLine($"Response: {s}"));
             return true;
         }
         catch (TimeoutException e)
@@ -232,7 +232,6 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         GameRecordSetNext(move, pieceToTakeOrEmpty);
 
         GameService.BoardDataNext(move.MoveFrom, move.MoveTo, move.DoPromote, GameState);
-        GameService.NextTurn(GameState);
 
         if (GameState.InAGame)
         {
@@ -249,8 +248,8 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
             string bestMoveResponse = await EngineCommunicator.SendSfen(
                 EngineSessionStore,
                 sfen,
-                TimerStore.BlackTimeLeft,
-                TimerStore.WhiteTimeLeft,
+                TimerStore.BlackTimeLeft.TimeControlMiliSec,
+                TimerStore.WhiteTimeLeft.TimeControlMiliSec,
                 GameState.PlayerIsBlack ? TimerStore.WhiteTimeLeft.ByoyomiMiliSec : TimerStore.BlackTimeLeft.ByoyomiMiliSec);
             string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
 
@@ -266,7 +265,6 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
                 string pieceToTakeOrEmpty = GameState.Board.Get(rank: bm.MoveTo.Ranks, file: bm.MoveTo.Files);
                 GameRecordSetNext(bm, pieceToTakeOrEmpty);
                 GameService.BoardDataNext(bm.MoveFrom, bm.MoveTo, bm.DoPromote, GameState);
-                GameService.NextTurn(GameState);
                 if (GameState.InAGame)
                 {
                     TimerService.RestartTimer(TimerStore, GameState.BlackCanMovePiece, TimeLose);

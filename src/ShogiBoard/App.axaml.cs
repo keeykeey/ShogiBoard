@@ -23,7 +23,6 @@ public partial class App : Application
         service.AddSingleton<TimerStore>();
         service.AddSingleton<BoardContextStore<PositionAnalysisMove>>();
         service.AddSingleton<BoardContextStore<Move>>();
-        service.AddSingleton<UsiCommunication>();
         service.AddSingleton<EngineSessionStore>();
         // service
         service.AddTransient<IEngineCommunicationService, EngineCommunicationService>();

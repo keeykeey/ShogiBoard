@@ -13,6 +13,9 @@ public class EngineSessionStore
     public Stack<string> ResponseStacks = [];
     public Lock Lock  = new();
     public (Func<string, bool> IsResponse, TaskCompletionSource<string> Tcs)? Pending;
+    public int BtimePositionAnalysis { get; set; } = 0;
+    public int WtimePositionAnalysis { get; set; } = 0;
+    public int ByoyomiPositionAnalysis { get; set; } = 3 * 1000;
 }
 
 public class BoardContextStore<TMove>

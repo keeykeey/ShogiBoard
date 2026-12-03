@@ -11,10 +11,10 @@ public interface IEngineCommunicationService
 {
     void Send(EngineSessionStore ess, string m);
     Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null);
-    Task StartAsync(EngineSessionStore ess);
-    Task<string> SendSfen(EngineSessionStore ess, string sfen, GameTime bgt, GameTime wgt, int byoyomiMiliSec);
+    Task StartAsync(EngineSessionStore ess, Action<string>? responseReceived);
+    Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec);
     string CreateSfen(IEnumerable<Move> moves);
-    string CreateSfen(GameState gameState, IEnumerable<Move>? moves, int turnCount);
+    string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1);
     void Quit(EngineSessionStore ess);
     void Kill(EngineSessionStore ess);
     void NewGame(EngineSessionStore ess);
@@ -26,7 +26,7 @@ public interface IEngineCommunicationService
 
 public class EngineCommunicationService : IEngineCommunicationService
 {
-    public async Task StartAsync(EngineSessionStore ess)
+    public async Task StartAsync(EngineSessionStore ess, Action<string>? responseReceived)
     {
         if (ess.EngineProcess is { HasExited: false }) return;
 
@@ -40,7 +40,7 @@ public class EngineCommunicationService : IEngineCommunicationService
         };
 
         ess.EngineProcess = new Process{ StartInfo=psi, EnableRaisingEvents=true };
-        ess.EngineProcess.OutputDataReceived += (_, args) => OutputDataReceived(args, ess);
+        ess.EngineProcess.OutputDataReceived += (_, args) => OutputDataReceived(args, ess, responseReceived);
         ess.EngineProcess.Exited += (_, _) =>
         {
             lock (ess.Lock) { ess.Pending?.Tcs.TrySetException(new InvalidOperationException("Engine exited")); }
@@ -61,7 +61,7 @@ public class EngineCommunicationService : IEngineCommunicationService
         }
     }
 
-    private static void OutputDataReceived(DataReceivedEventArgs args, EngineSessionStore ess)
+    private static void OutputDataReceived(DataReceivedEventArgs args, EngineSessionStore ess, Action<string>? responseReceived)
     {
         if (args.Data is null) return;
 
@@ -72,7 +72,7 @@ public class EngineCommunicationService : IEngineCommunicationService
                 p.Tcs.TrySetResult(args.Data);
             }
         }
-        ess.ResponseStacks.Push(args.Data);
+        responseReceived?.Invoke(args.Data);
     }
 
     public void Send(EngineSessionStore ess, string m)
@@ -108,12 +108,12 @@ public class EngineCommunicationService : IEngineCommunicationService
 
     }
 
-    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, GameTime bgt, GameTime wgt, int byoyomiMiliSec)
+    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec)
     {
         Send(ess, sfen);
         string bestMove = await SendAsync(
             ess,
-            $"{UsiMessage.GO} btime {bgt.TimeControlMiliSec} wtime {wgt.TimeControlMiliSec} byoyomi {byoyomiMiliSec}",
+            $"{UsiMessage.GO} btime {btime} wtime {wtime} byoyomi {byoyomiMiliSec}",
             response => response.StartsWith(UsiMessage.BEST_MOVE),
             TimeSpan.FromMinutes((byoyomiMiliSec + 3000)/ 1000)
         );

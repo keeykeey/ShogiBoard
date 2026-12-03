@@ -322,22 +322,22 @@ public class GameServiceTest
     }
 
     [Theory]
-    [InlineData("9/9/9/9/4P4/9/9/9/9", "5e", "5d", true)]
-    [InlineData("9/9/9/9/4P4/9/9/9/9", "5e", "5f", false)]
-    [InlineData("9/9/9/9/4p4/9/9/9/9", "5e", "5f", true)]
-    [InlineData("9/9/9/9/4p4/9/9/9/9", "5e", "5d", false)]
-    [InlineData("9/9/9/9/9/9/9/9/L8", "9i", "9a", true)]
-    [InlineData("p8/9/9/9/9/9/9/9/L8", "9i", "9a", true)]
-    [InlineData("9/9/p8/9/9/9/9/9/L8", "9i", "9b", false)]
-    [InlineData("9/9/9/9/4b4/9/9/9/9", "5e", "9i", true)]
-    [InlineData("9/9/9/9/4B4/9/9/1P7/9", "5e", "9i", false)]
-    [InlineData("9/9/9/9/4b4/9/9/7p1/9", "5e", "1i", false)]
-    [InlineData("9/1P7/9/9/4b4/9/9/9/9", "5e", "9a", false)]
-    [InlineData("9/7P1/9/9/4b4/9/9/9/9", "5e", "1a", false)]
-    [InlineData("9/7P1/9/9/4b4/9/9/9/9", "5e", "2b", true)]
-    public void IsValidMove_FromTile_Positive(string sfen, string _from, string _to, bool expect)
+    [InlineData("9/9/9/9/4P4/9/9/9/9", "5e", "5d", true, true)]
+    [InlineData("9/9/9/9/4P4/9/9/9/9", "5e", "5f", true, false)]
+    [InlineData("9/9/9/9/4p4/9/9/9/9", "5e", "5f", false, true)]
+    [InlineData("9/9/9/9/4p4/9/9/9/9", "5e", "5d", false, false)]
+    [InlineData("9/9/9/9/9/9/9/9/L8", "9i", "9a", true, true)]
+    [InlineData("p8/9/9/9/9/9/9/9/L8", "9i", "9a", true, true)]
+    [InlineData("9/9/p8/9/9/9/9/9/L8", "9i", "9b", true, false)]
+    [InlineData("9/9/9/9/4b4/9/9/9/9", "5e", "9i", false, true)]
+    [InlineData("9/9/9/9/4B4/9/9/1P7/9", "5e", "9i", true, false)]
+    [InlineData("9/9/9/9/4b4/9/9/7p1/9", "5e", "1i", false, false)]
+    [InlineData("9/1P7/9/9/4b4/9/9/9/9", "5e", "9a", false, false)]
+    [InlineData("9/7P1/9/9/4b4/9/9/9/9", "5e", "1a", false, false)]
+    [InlineData("9/7P1/9/9/4b4/9/9/9/9", "5e", "2b", false, true)]
+    public void IsValidMove_FromTile_Positive(string sfen, string _from, string _to, bool turnIsBlack, bool expect)
     {
-        GameState state = new();
+        GameState state = new(blackCanMovePiece: turnIsBlack);
         GameService service = new();
         service.SetBoardData(state, sfen);
         Tile from = new(_from);
