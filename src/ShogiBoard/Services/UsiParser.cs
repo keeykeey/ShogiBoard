@@ -39,7 +39,7 @@ public partial class UsiParser
     [GeneratedRegex(@"\spv[\s]+(?<pv>([a-zA-Z1-9*+]+(\s)?)+)")]
     private static partial Regex PvRegex();
 
-    public static UsiInfo? ParseUsiInfo(string usiInfo)
+    public static UsiInfo? ParseUsiInfo(string usiInfo, bool reverseScore)
     {
         Match depthMatch = DepthRegex().Match(usiInfo);
         Match multipvMatch = MultiPvRegex().Match(usiInfo);
@@ -56,15 +56,16 @@ public partial class UsiParser
         int depth = int.TryParse(_depth, out var d) ? d : 0;
         int multipv = int.TryParse(_multipv, out var m) ? m : 0;
         int score = int.TryParse(_score, out var s) ? s : 0;
+        score = reverseScore ? -score : score;
         return new UsiInfo(depth: depth, multipv: multipv, score: score, pv: pv);
     }
 
-    public static Dictionary<int, UsiInfo> ExtractUsiInfos(IEnumerable<string> texts)
+    public static Dictionary<int, UsiInfo> ExtractUsiInfos(IEnumerable<string> texts, bool reverseScore)
     {
         Dictionary<int, UsiInfo> pairs = [];
         foreach(var text in texts)
         {
-            UsiInfo? _usiInfo = ParseUsiInfo(text);
+            UsiInfo? _usiInfo = ParseUsiInfo(text, reverseScore);
             if (_usiInfo is UsiInfo usiInfo)
             {
                 if (usiInfo.Pvs.Length < 1 || usiInfo.Score is null) continue;

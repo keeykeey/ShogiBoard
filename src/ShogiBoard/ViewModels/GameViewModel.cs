@@ -213,7 +213,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         GameRecord<Move> gr = new(
             move: m,
             pieceTaked: pieceToTake,
-            usiInfo: null,
+            score: null,
             byoyomiBlack: TimerStore.BlackTimeLeft.ByoyomiSec,
             timeControlMinBlack: TimerStore.BlackTimeLeft.TimeControlMin,
             timeControlSecBlack: TimerStore.BlackTimeLeft.TimeControlSec,

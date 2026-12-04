@@ -6,13 +6,13 @@ namespace ShogiBoard.Tests.Services;
 public class UsiParserTest
 {
     [Theory]
-    [InlineData("info time 0 depth 1 nodes 4 score cp 16 pv 5a4b", 1, 0, 16, "5a4b")]
-    [InlineData("info time 4 depth 3 nodes 1353 score cp -2454 pv 5a5b P*2c 3b2c", 3, 0, -2454, "5a5b P*2c 3b2c")]
-    [InlineData("info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+", 4, 0, -1286, "5a4b P*2d 1d1e 2d2c+")]
-    [InlineData("info depth 25 seldepth 32 multipv 3 score cp -108 upperbound nodes 13702436 nps 7284654 hashfull 70 time 1881 pv 7a6b 2f2e", 25, 3, -108, "7a6b 2f2e")]
-    public void ParseUsiInfo_Positive(string text, int depthExpect, int multipvExpect, int? scoreExpect, string moveExpect)
+    [InlineData("info time 0 depth 1 nodes 4 score cp 16 pv 5a4b", false, 1, 0, 16, "5a4b")]
+    [InlineData("info time 4 depth 3 nodes 1353 score cp -2454 pv 5a5b P*2c 3b2c", false, 3, 0, -2454, "5a5b P*2c 3b2c")]
+    [InlineData("info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+", true,  4, 0, 1286, "5a4b P*2d 1d1e 2d2c+")]
+    [InlineData("info depth 25 seldepth 32 multipv 3 score cp -108 upperbound nodes 13702436 nps 7284654 hashfull 70 time 1881 pv 7a6b 2f2e", true, 25, 3, 108, "7a6b 2f2e")]
+    public void ParseUsiInfo_Positive(string text, bool reverseScore, int depthExpect, int multipvExpect, int? scoreExpect, string moveExpect)
     {
-        UsiInfo? result = UsiParser.ParseUsiInfo(text);
+        UsiInfo? result = UsiParser.ParseUsiInfo(text, reverseScore);
         Assert.IsType<UsiInfo>(result);
         if (result is UsiInfo info)
         {
@@ -30,7 +30,7 @@ public class UsiParserTest
         stack.Push("info time 0 depth 1 nodes 4 score cp 16 pv 5a4b");
         stack.Push("info time 4 depth 3 nodes 1353 score cp -2454 pv 5a4b P*2c 3b2c");
         stack.Push("info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+");
-        Dictionary<int, UsiInfo> usiInfos = UsiParser.ExtractUsiInfos(stack);
+        Dictionary<int, UsiInfo> usiInfos = UsiParser.ExtractUsiInfos(stack, false);
         Assert.Equal(-1286, usiInfos[0].Score);
         Assert.Equal("5a4b P*2d 1d1e 2d2c+", usiInfos[0].Pv);
         Assert.Single(usiInfos.Keys);
@@ -50,7 +50,7 @@ public class UsiParserTest
             "info depth 25 seldepth 40 multipv 3 score cp -103 nodes 13588111 nps 7285850 hashfull 69 time 1865 pv 4a3b 3i3h 7a6b 1g1f 8d8e 8h7g 6c6d 7i6h 3c3d 9g9f 7c7d 4g4f 9c9d 2f2e 2b3c 7g3c+ 3b3c 6h7g 8a7c 5i6h",
         ]);
 
-        Dictionary<int, UsiInfo> usiInfos2 = UsiParser.ExtractUsiInfos(infoTexts);
+        Dictionary<int, UsiInfo> usiInfos2 = UsiParser.ExtractUsiInfos(infoTexts, false);
         Assert.False(usiInfos2.ContainsKey(0));
         Assert.Equal(25, usiInfos2[1].Depth);
         Assert.Equal(1, usiInfos2[1].MultiPv);

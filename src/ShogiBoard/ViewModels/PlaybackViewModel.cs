@@ -1,6 +1,7 @@
 using ShogiBoard.Services;
 using ShogiBoard.Models;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.ViewModels;
 
@@ -12,22 +13,27 @@ public abstract partial class PlaybackViewModelBase : ViewModelBase
 
     protected abstract bool StepNext();
 
-    [RelayCommand]
-    private void OnPlayBackPrev() => StepPrev();
+    [ObservableProperty]
+    public partial bool ClickedToggle { get; set; } = false;
 
     [RelayCommand]
-    private void OnPlayBackNext() => StepNext();
+    private void OnPlayBackPrev() { StepPrev(); ClickedToggle = !ClickedToggle; }
+
+    [RelayCommand]
+    private void OnPlayBackNext() { StepNext(); ClickedToggle = !ClickedToggle; }
 
     [RelayCommand]
     private void OnPlayBackStart()
     {
         for (int i = 0; i < SafeGuard && StepPrev(); i++) { }
+        ClickedToggle = !ClickedToggle;
     }
 
     [RelayCommand]
     private void OnPlayBackLast()
     {
         for (int i = 0; i < SafeGuard && StepNext(); i++) { }
+        ClickedToggle = !ClickedToggle;
     }
 }
 

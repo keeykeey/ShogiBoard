@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.Models;
 
@@ -46,7 +47,7 @@ public class GameRecordTail : IGameRecord
 public class GameRecord<MoveType>(
     MoveType move,
     string pieceTaked = "",
-    Dictionary<int,UsiInfo>? usiInfo = null,
+    int? score = null,
     int? byoyomiBlack = null,
     int? timeControlMinBlack = null,
     int? timeControlSecBlack = null,
@@ -56,7 +57,7 @@ public class GameRecord<MoveType>(
 ) : IGameRecord {
     public MoveType Move { get; } = move;
     public string PieceTaked { get; } = pieceTaked;
-    public Dictionary<int,UsiInfo>? UsiInfo { get; } = usiInfo;
+    public int? Score { get; set; } = score;
     public int? ByoyomiBlack { get; } = byoyomiBlack;
     public int? TimeControlMinBlack { get; } = timeControlMinBlack;
     public int? TimeControlSecBlack { get; } = timeControlSecBlack;
@@ -94,11 +95,12 @@ public class GameRecord<MoveType>(
     }
 }
 
-public class GameRecordStore<MoveType>
+public partial class GameRecordStore<MoveType>: ObservableObject
 {
     public readonly GameRecordHead GameRecordHead = new();
     public readonly GameRecordTail GameRecordTail = new();
-    public IGameRecord GameRecordCurrent { get; set; }
+    [ObservableProperty]
+    public partial IGameRecord GameRecordCurrent { get; set; }
     public GameRecordStore()
     {
         GameRecordHead.LinkNext(GameRecordTail);

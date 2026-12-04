@@ -6,10 +6,12 @@ using CommunityToolkit.Mvvm.Input;
 using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
 
 namespace ShogiBoard.ViewModels;
 
-public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewModel
+public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewModel, IDisposable
 {
     public PlaybackViewModel<PositionAnalysisMove> PlaybackViewModel { get; }
     private IEngineCommunicationService EngineCommunicator { get; }
@@ -20,6 +22,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     public ObservableCollection<BoardRank> Board { get; set; }
     private EngineSessionStore EngineSessionStore { get; set; }
 
+    public ObservableCollection<UsiInfo> CandidateMoves { get; set; } = [];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
     public partial bool IsFlipped { get; set; } = false;
@@ -32,6 +35,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     public GameTime BottomGameTime => new(0, 0, 0);
 
     private IPosition? MoveFrom { get; set; } = null;
+    private bool _disposed = false;
 
     public PositionAnalysisViewModel(
         PlaybackViewModel<PositionAnalysisMove> playbackViewModel,
@@ -49,10 +53,24 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         EngineSessionStore = engineSeessionStore;
+        PlaybackViewModel.PropertyChanged += MonitorPlayBackButtonClicked;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        PlaybackViewModel.PropertyChanged -= MonitorPlayBackButtonClicked;
     }
 
     private async Task StartEngine()
     {
+        if (EngineSessionStore.EnginePath == string.Empty)
+        {
+            await DialogService.ShowMessageAsync(title: "Engine is not selected", message: "Please select engine path", onCloseText: "ok", h: 120, w: 240);
+            return;
+        }
+
         try
         {
             if (GameState.InAGame) return;
@@ -167,13 +185,12 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         MoveFrom = psp;
     }
 
-    private void PositionAnalysisRecordSetNext(PositionAnalysisMove m, string pieceToTake)
+    private void PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string pieceToTake, int? score)
     {
-        Dictionary<int, UsiInfo> usiInfo = UsiParser.ExtractUsiInfos(EngineCommunicator.PopAllResponseStack(EngineSessionStore));
         GameRecord<PositionAnalysisMove> gr = new(
-            move: m,
+            move: positionAnalysisMove,
             pieceTaked: pieceToTake,
-            usiInfo: usiInfo,
+            score: score,
             byoyomiBlack: 0,
             timeControlMinBlack: 0,
             timeControlSecBlack: 0,
@@ -182,14 +199,6 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             timeControlSecWhite: 0);
 
         GameRecordStore.LinkNext(gr);
-
-        // TODO: implement View to show
-        foreach(UsiInfo info in usiInfo.Values)
-        {
-            Console.WriteLine($">>>> {info.MultiPv}th");
-            Console.WriteLine($"  >>>> score: {info.Score}");
-            Console.WriteLine($"  >>>> moves: {info.Pv}");
-        }
     }
 
     private async Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
@@ -200,14 +209,14 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
         if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))
         {
-            await PostPositionAnalysis();
-            PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty);
+            int? score = await PostPositionAnalysis();
+            PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty, score);
         }
     }
 
-    private async Task PostPositionAnalysis()
+    private async Task<int?> PostPositionAnalysis()
     {
-        if (!GameState.InAGame) return;
+        if (!GameState.InAGame) return null;
         string sfen = EngineCommunicator.CreateSfen(gameState: GameState, turnCount: EngineSessionStore.MultiPV);
         string bestMoveResponse = await EngineCommunicator.SendSfen(
             EngineSessionStore,
@@ -218,9 +227,30 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             EngineSessionStore.MultiPV
             );
         string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
-        if (bestMove == UsiMessage.RESIGN)
+        Dictionary<int, UsiInfo> usiInfo = UsiParser.ExtractUsiInfos(EngineCommunicator.PopAllResponseStack(EngineSessionStore), GameState.BlackCanMovePiece);
+
+        int? score = usiInfo.TryGetValue(0, out UsiInfo ui1) ? ui1.Score : 
+            usiInfo.TryGetValue(1, out var ui2) ? ui2.Score : null;
+        score = bestMove == UsiMessage.RESIGN ? 3000 : score;
+
+        CandidateMoves.Clear();
+        foreach (UsiInfo ui in usiInfo.OrderBy(item => item.Key).Select(item => item.Value))
         {
-            // TODO: handle resigne
+            CandidateMoves.Add(ui);
+        }
+
+        return score;
+    }
+
+    private async void MonitorPlayBackButtonClicked(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PlaybackViewModel.ClickedToggle))
+        {
+            int? score = await PostPositionAnalysis();
+            if (GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> pam)
+            {
+                pam.Score = score;
+            }
         }
     }
 }

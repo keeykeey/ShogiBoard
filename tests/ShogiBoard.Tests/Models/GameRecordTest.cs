@@ -12,12 +12,12 @@ public class GameRecordTest
         Dictionary<int, UsiInfo> dict = [];
         dict[1] = info;
         GameRecord<Move> gr = new(
-            move: m, pieceTaked: "p", usiInfo: dict,
+            move: m, pieceTaked: "p", score: 100,
             byoyomiBlack: 1, timeControlMinBlack: 2, timeControlSecBlack: 3,
             byoyomiWhite: 4, timeControlMinWhite: 5, timeControlSecWhite: 6);
         Assert.Equal(m, gr.Move);
         Assert.Equal("p", gr.PieceTaked);
-        Assert.Equal(dict, gr.UsiInfo);
+        Assert.Equal(100, gr.Score);
         Assert.Equal(dict[1], info);
         Assert.Equal(1, gr.ByoyomiBlack);
         Assert.Equal(2, gr.TimeControlMinBlack);
@@ -29,7 +29,7 @@ public class GameRecordTest
         GameRecord<Move> gr2 = new(m);
         Assert.Equal(m, gr2.Move);
         Assert.Equal(string.Empty, gr2.PieceTaked);
-        Assert.Null(gr2.UsiInfo);
+        Assert.Null(gr2.Score);
         Assert.Null(gr2.ByoyomiBlack);
         Assert.Null(gr2.TimeControlMinBlack);
         Assert.Null(gr2.TimeControlSecBlack);
