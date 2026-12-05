@@ -8,7 +8,7 @@ public class GameRecordTest
     public void GameRecord_ConstructTest()
     {
         Move m = new("5a5b", false);
-        UsiInfo info = new(depth: 1, multipv: 1, score: 100, pv: "foo");
+        UsiInfo info = new(depth: 1, multipv: 1, score: 100, pv: "4a3b", true);
         Dictionary<int, UsiInfo> dict = [];
         dict[1] = info;
         GameRecord<Move> gr = new(

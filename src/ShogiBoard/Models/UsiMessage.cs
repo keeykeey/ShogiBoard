@@ -1,5 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
+using System.Collections.Generic;
 
 namespace ShogiBoard.Models;
 
@@ -24,13 +25,27 @@ public static class UsiMessage
     public static readonly string MULTI_PV = "MultiPV";
 }
 
-public struct UsiInfo(int depth, int multipv, int? score, string pv)
+public struct UsiInfo
 {
-    public int Depth { get; set; } = depth;
-    public int MultiPv { get; set; } = multipv;
-    public int? Score { get; set; } = score;
-    public string Pv { get; set; } = pv;
-    public string[] Pvs { get; set; } =  pv.Split(' ');
+    public int Depth { get; set; }
+    public int MultiPv { get; set; }
+    public int? Score { get; set; }
+    public string Pv { get; set; }
+    public List<Move> Moves { get; set; } = [];
+
+    public UsiInfo(int depth, int multipv, int? score, string pv, bool turnIsBlack)
+    {
+        Depth = depth;
+        MultiPv = multipv;
+        Score = score;
+        Pv = pv;
+        foreach (string s in pv.Split(' '))
+        {
+            Move m = new(s, turnIsBlack);
+            Moves.Add(m);
+            turnIsBlack = !turnIsBlack;
+        }
+    }
 }
 
 
