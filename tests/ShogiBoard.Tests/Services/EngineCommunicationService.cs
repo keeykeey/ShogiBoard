@@ -41,7 +41,7 @@ public class EngineCommunicationServiceTest
         pas.SetBoardData(gs, position);
 
         string result = service.CreateSfen(gameState: gs, moves: null, turnCount: 1);
-        string expect = "position 9/9/9/9/9/9/9/9/9 b P2Slk - 1";
+        string expect = "position 9/9/9/9/9/9/9/9/9 b 2PSlk - 1";
 
         Assert.Equal(expect, result);
     }
@@ -80,7 +80,7 @@ public class EngineCommunicationServiceTest
         pas.SetBoardData(gs, position);
 
         string result = service.CreateSfen(gameState: gs, moves: moves, turnCount: 2);
-        string expect = "position lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b G2Pbp3 - 2 moves 1i1h 9a9b";
+        string expect = "position lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b 2GPb3p - 2 moves 1i1h 9a9b";
 
         Assert.Equal(expect, result);
     }

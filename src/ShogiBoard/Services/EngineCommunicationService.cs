@@ -117,7 +117,7 @@ public class EngineCommunicationService : IEngineCommunicationService
             ess,
             $"{UsiMessage.GO} btime {btime} wtime {wtime} byoyomi {byoyomiMiliSec}",
             response => response.StartsWith(UsiMessage.BEST_MOVE),
-            TimeSpan.FromMinutes((byoyomiMiliSec + 3000)/ 1000)
+            TimeSpan.FromSeconds((byoyomiMiliSec + 3000)/ 1000) + TimeSpan.FromSeconds(5)
         );
         return bestMove;
     }
@@ -134,8 +134,8 @@ public class EngineCommunicationService : IEngineCommunicationService
         string position = BoardToPosition(gameState.Board);
 
         string turn = gameState.BlackCanMovePiece ? "b" : "w";
-        string blackPieceOnStand = string.Join("", gameState.BlackPieceStand.Data.Select(p => p.Count > 1 ? $"{p.Piece}{p.Count}" : p.Piece));
-        string whitePieceOnStand = string.Join("", gameState.WhitePieceStand.Data.Select(p => p.Count > 1 ? $"{p.Piece}{p.Count}" : p.Piece));
+        string blackPieceOnStand = string.Join("", gameState.BlackPieceStand.Data.Select(p => p.Count > 1 ? $"{p.Count}{p.Piece}" : p.Piece));
+        string whitePieceOnStand = string.Join("", gameState.WhitePieceStand.Data.Select(p => p.Count > 1 ? $"{p.Count}{p.Piece}" : p.Piece));
         List<string> list = ["position", position, turn, $"{blackPieceOnStand}{whitePieceOnStand}", $"- {turnCount}"];
 
         if (moves is not null)
