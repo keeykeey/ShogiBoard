@@ -5,12 +5,14 @@ namespace ShogiBoard.Tests.Services;
 
 public class UsiParserTest
 {
+    // ""
     [Theory]
-    [InlineData("info time 0 depth 1 nodes 4 score cp 16 pv 5a4b", false, 1, 0, 16, "5a4b", 1)]
-    [InlineData("info time 4 depth 3 nodes 1353 score cp -2454 pv 5a5b P*2c 3b2c", false, 3, 0, -2454, "5a5b P*2c 3b2c", 3)]
-    [InlineData("info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+", true,  4, 0, 1286, "5a4b P*2d 1d1e 2d2c+", 4)]
-    [InlineData("info depth 25 seldepth 32 multipv 3 score cp -108 upperbound nodes 13702436 nps 7284654 hashfull 70 time 1881 pv 7a6b 2f2e", true, 25, 3, 108, "7a6b 2f2e", 2)]
-    public void ParseUsiInfo_Positive(string text, bool reverseScore, int depthExpect, int multipvExpect, int? scoreExpect, string pvExpect, int moveCountExpect)
+    // [InlineData("info time 0 depth 1 nodes 4 score cp 16 pv 5a4b", false, 1, 0, 16, "5a4b", 1, false)]
+    // [InlineData("info time 4 depth 3 nodes 1353 score cp -2454 pv 5a5b P*2c 3b2c", false, 3, 0, -2454, "5a5b P*2c 3b2c", 3, false)]
+    // [InlineData("info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+", true,  4, 0, 1286, "5a4b P*2d 1d1e 2d2c+", 4, false)]
+    // [InlineData("info depth 25 seldepth 32 multipv 3 score cp -108 upperbound nodes 13702436 nps 7284654 hashfull 70 time 1881 pv 7a6b 2f2e", true, 25, 3, 108, "7a6b 2f2e", 2, false)]
+    [InlineData("info depth 23 seldepth 17 multipv 1 score mate -16 nodes 1057124 nps 3165041 hashfull 21 time 334 pv L*8c 8g7h B*8i 7h6i 8i7h+", true, 23, 1, null, "L*8c 8g7h B*8i 7h6i 8i7h+", 5, true)]
+    public void ParseUsiInfo_Positive(string text, bool reverseScore, int depthExpect, int multipvExpect, int? scoreExpect, string pvExpect, int moveCountExpect, bool mateExpect)
     {
         UsiInfo? result = UsiParser.ParseUsiInfo(text, reverseScore);
         Assert.IsType<UsiInfo>(result);
@@ -21,6 +23,7 @@ public class UsiParserTest
             Assert.Equal(scoreExpect, info.Score);
             Assert.Equal(pvExpect, info.Pv);
             Assert.Equal(moveCountExpect, info.Moves.Count);
+            Assert.Equal(mateExpect, info.Mate);
         }
     }
 

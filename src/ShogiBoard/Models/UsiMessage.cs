@@ -32,19 +32,22 @@ public struct UsiInfo
     public int? Score { get; set; }
     public string Pv { get; set; }
     public List<Move> Moves { get; set; } = [];
+    public bool Mate { get; set; }
 
-    public UsiInfo(int depth, int multipv, int? score, string pv, bool turnIsBlack)
+    public UsiInfo(int depth, int multipv, int? score, string pv, bool turnIsBlack, bool mate)
     {
         Depth = depth;
         MultiPv = multipv;
         Score = score;
         Pv = pv;
+        Mate = mate;
         foreach (string s in pv.Split(' '))
         {
             Move m = new(s, turnIsBlack);
             Moves.Add(m);
             turnIsBlack = !turnIsBlack;
         }
+        if (Moves.Count < 1) throw new ArgumentException($"Got unexpected pv: {pv}");
     }
 }
 
