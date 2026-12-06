@@ -4,6 +4,14 @@ using System.Text.RegularExpressions;
 
 namespace ShogiBoard.Models;
 
+public struct CandidateMove(int no, int? score, MoveText move, List<MoveText> moves)
+{
+    public int No { get; set; } = no;
+    public int? Score { get; set; } = score;
+    public MoveText MoveText { get; set; } = move;
+    public List<MoveText> MoveTexts { get; set; } = moves;
+}
+
 public partial class MoveText
 {
     public string MovingPiece { get;} = string.Empty;
@@ -21,7 +29,7 @@ public partial class MoveText
 
     [GeneratedRegex(@"(?<piece>[LNSGKRBP])\*(?<file>[1-9])(?<rank>[abcdefghi])")]
     public static partial Regex PutPieceRegex();
-    [GeneratedRegex(@"(?<move>[1-9][abcdefghi][1-9][abscdfghi])(?<promote>[+]?)")]
+    [GeneratedRegex(@"(?<move>[1-9][abcdefghi][1-9][abcdefghi])(?<promote>[+]?)")]
     public static partial Regex MovementRegex();
 
     public MoveText(string movementText, string movingPiece)

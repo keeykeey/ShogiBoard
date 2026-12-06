@@ -8,9 +8,12 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:PositionAnalysisViewModel"
              x:Class="ShogiBoard.Views.Pages.PositionAnalysis">
-            <StackPanel Margin="60, 0, 60, 0">
-              <parts:PositionAnalysisOperation/>
-              <templates:BoardSet/>
-              <parts:Playback DataContext="{Binding PlaybackViewModel}"/>
+            <StackPanel Margin="12, 0, 12, 0">
+              <StackPanel Margin="48, 0, 48, 0">
+                <parts:PositionAnalysisOperation/>
+                <templates:BoardSet/>
+                <parts:Playback DataContext="{Binding PlaybackViewModel}"/>
+              </StackPanel>
+              <parts:CandidateMoves Padding="0,4,0,4"/>
             </StackPanel>
 </UserControl>

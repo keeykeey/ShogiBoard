@@ -60,7 +60,7 @@ public partial class UsiParser
         int depth = int.TryParse(_depth, out var d) ? d : 0;
         int multipv = int.TryParse(_multipv, out var m) ? m : 0;
         int? score = int.TryParse(_score, out int s) ? s : null;
-        score = (score is not null && turnIsBlack) ? -s : score;  // 'int.TryParse(string.Emppty, out int s)' sets 0 to s.
+        score = (score is not null && !turnIsBlack) ? -s : score;  // 'int.TryParse(string.Emppty, out int s)' sets 0 to s.
         return new UsiInfo(depth: depth, multipv: multipv, score: score, pv: pv, turnIsBlack, mate: mateMatch.Success);
     }
 

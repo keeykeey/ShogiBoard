@@ -36,7 +36,7 @@ public class UsiParserTest
         stack.Push("info time 27 depth 4 nodes 9593 score cp -1286 pv 5a4b P*2d 1d1e 2d2c+");
         bool turnIsBlack = false;
         Dictionary<int, UsiInfo> usiInfos = UsiParser.ExtractUsiInfos(stack, turnIsBlack);
-        Assert.Equal(-1286, usiInfos[0].Score);
+        Assert.Equal(1286, usiInfos[0].Score);
         Assert.Equal("5a4b P*2d 1d1e 2d2c+", usiInfos[0].Pv);
         Assert.Single(usiInfos.Keys);
         Move m0 = new("5a4b", turnIsBlack);
@@ -67,16 +67,16 @@ public class UsiParserTest
         Assert.False(usiInfos2.ContainsKey(0));
         Assert.Equal(25, usiInfos2[1].Depth);
         Assert.Equal(1, usiInfos2[1].MultiPv);
-        Assert.Equal(-71, usiInfos2[1].Score);
+        Assert.Equal(71, usiInfos2[1].Score);
         Assert.Equal("8d8e 8h7g 3c3d 7i6h 2b7g+ 6h7g 3a2b 3i3h 7c7d 4g4f 2b3c 1g1f 7a7b 3h4g 5a4b 3g3f 7b7c 4g5f 7c6d 2f2e", usiInfos2[1].Pv);
         Assert.False(usiInfos2.ContainsKey(0));
         Assert.Equal(25, usiInfos2[2].Depth);
         Assert.Equal(2, usiInfos2[2].MultiPv);
-        Assert.Equal(-101, usiInfos2[2].Score);
+        Assert.Equal(101, usiInfos2[2].Score);
         Assert.Equal("7a6b 2f2e 4a3b 5i5h 6c6d 3g3f 6b6c 3i3h 8d8e 8h7g 3c3d 7i6h 2b3c 7g3c+ 3b3c 6h7g 5a4b 4g4f 6a5b 2i3g", usiInfos2[2].Pv);
         Assert.Equal(25, usiInfos2[3].Depth);
         Assert.Equal(3, usiInfos2[3].MultiPv);
-        Assert.Equal(-103, usiInfos2[3].Score);
+        Assert.Equal(103, usiInfos2[3].Score);
         Assert.Equal("4a3b 3i3h 7a6b 1g1f 8d8e 8h7g 6c6d 7i6h 3c3d 9g9f 7c7d 4g4f 9c9d 2f2e 2b3c 7g3c+ 3b3c 6h7g 8a7c 5i6h", usiInfos2[3].Pv);
         Move m11 = new("8h7g", !turnIsBlack);
         Move m12 = new("3c3d", turnIsBlack);
