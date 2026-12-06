@@ -4,15 +4,16 @@ using System.Collections.Generic;
 using ShogiBoard.Models;
 using System.Threading.Tasks;
 using System.Linq;
+using System.Threading;
 
 namespace ShogiBoard.Services;
 
 public interface IEngineCommunicationService
 {
     void Send(EngineSessionStore ess, string m);
-    Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null);
+    Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null, CancellationToken ct = default, string? cancelMessage = null);
     Task<bool> StartAsync(EngineSessionStore ess, Action<string>? responseReceived);
-    Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1);
+    Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1, CancellationToken ct = default);
     string CreateSfen(IEnumerable<Move> moves);
     string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1);
     void Quit(EngineSessionStore ess);
@@ -82,13 +83,18 @@ public class EngineCommunicationService : IEngineCommunicationService
         ess.EngineProcess.StandardInput.WriteLine(m);
     }
 
-    public async Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool>isResponse, TimeSpan? timeout = null)
+    /// <summary>
+    /// Sends <paramref name="m"/> and waits for the response that matches <paramref name="isResponse"/>.
+    /// When <paramref name="ct"/> is cancelled and <paramref name="cancelMessage"/> is given,
+    /// it sends <paramref name="cancelMessage"/> (e.g. 'stop') and waits for the response to be drained
+    /// before throwing <see cref="OperationCanceledException"/>, so the engine is idle afterwards.
+    /// </summary>
+    public async Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool>isResponse, TimeSpan? timeout = null, CancellationToken ct = default, string? cancelMessage = null)
     {
         if (ess.EngineProcess is not { HasExited: false })
         {
             throw new InvalidOperationException("Engine is not running");
         }
-
 
         var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (ess.Lock)
@@ -100,7 +106,24 @@ public class EngineCommunicationService : IEngineCommunicationService
         try
         {
             Send(ess, m);
-            return await tcs.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(10));
+            try
+            {
+                return await tcs.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(10), ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested && cancelMessage is not null)
+            {
+                Send(ess, cancelMessage);
+                try
+                {
+                    // Drain the response of the cancelled request so that it is not taken as the next one's.
+                    await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"Draining the cancelled response failed: {e.Message}");
+                }
+                throw;
+            }
         }
         finally
         {
@@ -109,17 +132,32 @@ public class EngineCommunicationService : IEngineCommunicationService
 
     }
 
-    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1)
+    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1, CancellationToken ct = default)
     {
-        Send(ess, sfen);
-        if (multipv > 1) Send(ess, UsiMessage.SET_OPTION(name: UsiMessage.MULTI_PV, value: $"{multipv}"));
-        string bestMove = await SendAsync(
-            ess,
-            $"{UsiMessage.GO} btime {btime} wtime {wtime} byoyomi {byoyomiMiliSec}",
-            response => response.StartsWith(UsiMessage.BEST_MOVE),
-            TimeSpan.FromSeconds((byoyomiMiliSec + 3000)/ 1000) + TimeSpan.FromSeconds(5)
-        );
-        return bestMove;
+        // Serialize searches: the next 'position' must not be sent while the engine is still searching.
+        await ess.SearchSemaphore.WaitAsync(ct);
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            // Discard 'info' lines left by a previous (possibly cancelled) search.
+            PopAllResponseStack(ess).ToList();
+
+            Send(ess, sfen);
+            if (multipv > 1) Send(ess, UsiMessage.SET_OPTION(name: UsiMessage.MULTI_PV, value: $"{multipv}"));
+            string bestMove = await SendAsync(
+                ess,
+                $"{UsiMessage.GO} btime {btime} wtime {wtime} byoyomi {byoyomiMiliSec}",
+                response => response.StartsWith(UsiMessage.BEST_MOVE),
+                TimeSpan.FromSeconds((byoyomiMiliSec + 3000)/ 1000) + TimeSpan.FromSeconds(5),
+                ct,
+                UsiMessage.STOP
+            );
+            return bestMove;
+        }
+        finally
+        {
+            ess.SearchSemaphore.Release();
+        }
     }
 
     public string CreateSfen(IEnumerable<Move> _moves)

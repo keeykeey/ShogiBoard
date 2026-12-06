@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 
 namespace ShogiBoard.ViewModels;
 
@@ -37,6 +38,11 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private IPosition? MoveFrom { get; set; } = null;
     private bool _disposed = false;
 
+    // The latest analysis request. A new request cancels the previous one (the engine receives 'stop').
+    private CancellationTokenSource? _analysisCts;
+    // Incremented on every request/cancel, so that a result of an outdated request is not shown.
+    private int _analysisGeneration = 0;
+
     public PositionAnalysisViewModel(
         PlaybackViewModel<PositionAnalysisMove> playbackViewModel,
         IEngineCommunicationService ecs, IPositionAnalysisService pas, IDialogService ds,
@@ -61,6 +67,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         if (_disposed) return;
         _disposed = true;
         PlaybackViewModel.PropertyChanged -= MonitorPlayBackButtonClicked;
+        CancelAnalysis();
     }
 
     private async Task StartEngine()
@@ -101,12 +108,11 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         try
         {
             await StartEngine();
-            (int? _, Dictionary<int, UsiInfo>? infos, bool resigned) = await PostPositionAnalysis(GameState);
-            UpdateCandidateMoves(gameState: GameState, usiInfos: infos);
+            await RequestAnalysisAsync(GameRecordStore.GameRecordCurrent as GameRecord<PositionAnalysisMove>);
         }
         catch (Exception e)
         {
-            Console.WriteLine($"HandleBestMoveFromEngine failed {e.Message}");
+            Console.WriteLine($"StartPositionAnalysis failed {e.Message}");
             GameState.InAGame = false;
         }
     }
@@ -115,6 +121,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private void StopPositionAnalysis()
     {
         MoveFrom = null;
+        CancelAnalysis();
         EngineCommunicator.Quit(EngineSessionStore);
         GameState.InAGame = false;
     }
@@ -129,29 +136,22 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private async Task InitializeBoard()
     {
         MoveFrom = null;
+        CancelAnalysis();
         PositionAnalysisService.InitGameState(gameState: GameState, inAGame: false, playerIsBlack: true, blackCanMovePiece: true);
         GameRecordStore.Reset();
     }
 
     public async Task ClickBoard(int col, int row)
     {
-        // TODO: need more appropriate fix
-        for (int tryCount = 0; tryCount < 3; tryCount++)
+        try
         {
-            try
-            {
-                await HandleClickBoard(col, row);
-                break;
-            }
-            catch
-            {
-                if (tryCount > 2)
-                {
-                    MoveFrom = null;
-                    throw;
-                }
-                await Task.Delay(100);
-            }
+            await HandleClickBoard(col, row);
+        }
+        catch (Exception e)
+        {
+            // Retrying is not safe here: the board may already have been moved.
+            Console.WriteLine($"ClickBoard failed: {e}");
+            MoveFrom = null;
         }
     }
 
@@ -212,19 +212,16 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         MoveFrom = psp;
     }
 
-    private void PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string pieceToTake, int? score, bool resigned)
+    private GameRecord<PositionAnalysisMove> PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string pieceToTake)
     {
-        bool afterResigned = false;
-        if (GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> current)
-        {
-            afterResigned = resigned ? resigned : current.Resigned;
-        }
+        // Score and Resigned of this record are filled in later by RequestAnalysisAsync.
+        bool afterResigned = GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> current && current.Resigned;
 
         GameRecord<PositionAnalysisMove> gr = new(
             move: positionAnalysisMove,
             resigned: afterResigned,
             pieceTaked: pieceToTake,
-            score: score,
+            score: null,
             byoyomiBlack: 0,
             timeControlMinBlack: 0,
             timeControlSecBlack: 0,
@@ -233,35 +230,89 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             timeControlSecWhite: 0);
 
         GameRecordStore.LinkNext(gr);
+        return gr;
     }
 
-    private async Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
+    private Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
     {
-        if (GameState.InAGame && !PositionAnalysisService.IsValidMove(from, to, GameState)) return;
+        if (GameState.InAGame && !PositionAnalysisService.IsValidMove(from, to, GameState)) return Task.CompletedTask;
 
         var move = new PositionAnalysisMove(from, to, reverse, flip);
         string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
         if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))
         {
-            (int? score, Dictionary<int, UsiInfo> infos, bool resigned) = await PostPositionAnalysis(GameState);
-            UpdateCandidateMoves(gameState: GameState, usiInfos: infos);
-            PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty, score, resigned);
+            // Record the move first so that the board always advances, then analyze it in the background.
+            GameRecord<PositionAnalysisMove> record = PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty);
+            _ = RequestAnalysisAsync(record);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Analyzes the current position. A running analysis is cancelled (the engine receives 'stop'),
+    /// and only the result of the latest request is shown in CandidateMoves.
+    /// Never throws.
+    /// </summary>
+    private async Task RequestAnalysisAsync(GameRecord<PositionAnalysisMove>? target)
+    {
+        var cts = new CancellationTokenSource();
+        _analysisCts?.Cancel();
+        _analysisCts = cts;
+        int generation = ++_analysisGeneration;
+        // The board may change while awaiting the engine, so analyze a copy.
+        GameState snapshot = new(GameState);
+
+        try
+        {
+            (int? score, Dictionary<int, UsiInfo> infos, bool resigned) = await PostPositionAnalysis(snapshot, target, cts.Token);
+
+            // The result belongs to `target` even if a newer request exists.
+            if (target is not null)
+            {
+                target.Score = score;
+                if (resigned) target.Resigned = true;
+            }
+
+            if (generation != _analysisGeneration) return;
+            UpdateCandidateMoves(gameState: snapshot, usiInfos: infos);
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer request, or analysis stopped.
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Position analysis failed: {e}");
+        }
+        finally
+        {
+            if (_analysisCts == cts) _analysisCts = null;
+            cts.Dispose();
         }
     }
 
-    private async Task<(int? score, Dictionary<int, UsiInfo> infos, bool resigned)> PostPositionAnalysis(GameState gameState)
+    private void CancelAnalysis()
+    {
+        _analysisGeneration++;
+        _analysisCts?.Cancel();
+        _analysisCts = null;
+    }
+
+    private async Task<(int? score, Dictionary<int, UsiInfo> infos, bool resigned)> PostPositionAnalysis(
+        GameState gameState, GameRecord<PositionAnalysisMove>? target, CancellationToken ct)
     {
         if (!gameState.InAGame) return (null, [], false);
-        if (GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> gr && gr.Resigned) return (null, [], true);
+        if (target is { Resigned: true }) return (null, [], true);
 
-        string sfen = EngineCommunicator.CreateSfen(gameState: GameState, turnCount: EngineSessionStore.MultiPV);
+        string sfen = EngineCommunicator.CreateSfen(gameState: gameState, turnCount: EngineSessionStore.MultiPV);
         string bestMoveResponse = await EngineCommunicator.SendSfen(
             EngineSessionStore,
             sfen,
             EngineSessionStore.BtimePositionAnalysis,
             EngineSessionStore.WtimePositionAnalysis,
             EngineSessionStore.ByoyomiPositionAnalysis,
-            EngineSessionStore.MultiPV
+            EngineSessionStore.MultiPV,
+            ct
             );
         string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
         if (bestMove == UsiMessage.RESIGN)
@@ -269,7 +320,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             return (null, [], true);
         }
 
-        Dictionary<int, UsiInfo> usiInfo = UsiParser.ExtractUsiInfos(EngineCommunicator.PopAllResponseStack(EngineSessionStore), GameState.BlackCanMovePiece);
+        Dictionary<int, UsiInfo> usiInfo = UsiParser.ExtractUsiInfos(EngineCommunicator.PopAllResponseStack(EngineSessionStore), gameState.BlackCanMovePiece);
 
         int? score = usiInfo.TryGetValue(0, out UsiInfo ui1) ? ui1.Score : 
             usiInfo.TryGetValue(1, out var ui2) ? ui2.Score : null;
@@ -312,12 +363,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     {
         if (e.PropertyName == nameof(PlaybackViewModel.ClickedToggle))
         {
-            (int? score, Dictionary<int, UsiInfo>? infos, bool _) = await PostPositionAnalysis(GameState);
-            UpdateCandidateMoves(gameState: GameState, usiInfos: infos);
-            if (GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> pam)
-            {
-                pam.Score = score;
-            }
+            await RequestAnalysisAsync(GameRecordStore.GameRecordCurrent as GameRecord<PositionAnalysisMove>);
         }
     }
 }
