@@ -46,6 +46,7 @@ public class GameRecordTail : IGameRecord
 
 public class GameRecord<MoveType>(
     MoveType move,
+    bool resigned,
     string pieceTaked = "",
     int? score = null,
     int? byoyomiBlack = null,
@@ -56,6 +57,7 @@ public class GameRecord<MoveType>(
     int? timeControlSecWhite = null
 ) : IGameRecord {
     public MoveType Move { get; } = move;
+    public bool Resigned = resigned;
     public string PieceTaked { get; } = pieceTaked;
     public int? Score { get; set; } = score;
     public int? ByoyomiBlack { get; } = byoyomiBlack;

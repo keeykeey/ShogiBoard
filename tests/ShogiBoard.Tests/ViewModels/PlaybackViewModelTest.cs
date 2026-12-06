@@ -19,7 +19,7 @@ public class PlaybackViewModelTest
         for (int i = 1; i <= moves; i++)
         {
             var m = new PositionAnalysisMove(new Tile(7, 7), new Tile(7, 6), Reverse: false, Flip: false);
-            boardContextStore.Records.LinkNext(new GameRecord<PositionAnalysisMove>(m, pieceTaked: $"{i}"));
+            boardContextStore.Records.LinkNext(new GameRecord<PositionAnalysisMove>(m, false, pieceTaked: $"{i}"));
         }
         var applier = new FakeApplier<PositionAnalysisMove>();
         return (new PlaybackViewModel<PositionAnalysisMove>(boardContextStore, applier), boardContextStore.Records, applier);

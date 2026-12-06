@@ -56,6 +56,7 @@ public partial class UsiParser
         string _multipv = multipvMatch.Success ? multipvMatch.Groups["multipv"].Value : string.Empty;
         string _score = scoreMatch.Success ? scoreMatch.Groups["score"].Value : string.Empty;
         string pv = pvMatch.Success ? pvMatch.Groups["pv"].Value : string.Empty;
+        if (pv.Trim().Equals(UsiMessage.WIN) || pv.Trim().Equals(UsiMessage.RESIGN)) return null;
 
         int depth = int.TryParse(_depth, out var d) ? d : 0;
         int multipv = int.TryParse(_multipv, out var m) ? m : 0;
@@ -66,19 +67,25 @@ public partial class UsiParser
 
     public static Dictionary<int, UsiInfo> ExtractUsiInfos(IEnumerable<string> texts, bool turnIsBlack)
     {
-        Dictionary<int, UsiInfo> pairs = [];
-        foreach(var text in texts)
+        try
         {
-            UsiInfo? _usiInfo = ParseUsiInfo(text, turnIsBlack);
-            if (_usiInfo is UsiInfo usiInfo)
+            Dictionary<int, UsiInfo> pairs = [];
+            foreach(var text in texts)
             {
-                if (usiInfo.Moves.Count < 1) continue;
-                if (pairs.TryGetValue(usiInfo.MultiPv, out UsiInfo prev) && (prev.Depth >= usiInfo.Depth)) continue;
+                UsiInfo? _usiInfo = ParseUsiInfo(text, turnIsBlack);
+                if (_usiInfo is UsiInfo usiInfo)
+                {
+                    if (usiInfo.Moves.Count < 1) continue;
+                    if (pairs.TryGetValue(usiInfo.MultiPv, out UsiInfo prev) && (prev.Depth >= usiInfo.Depth)) continue;
 
-                pairs[usiInfo.MultiPv] = usiInfo;
+                    pairs[usiInfo.MultiPv] = usiInfo;
+                }
             }
+            return pairs;
         }
-
-        return pairs;
+        catch
+        {
+            return [];
+        }
     }
 }
