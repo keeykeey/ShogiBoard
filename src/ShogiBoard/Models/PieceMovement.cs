@@ -7,9 +7,11 @@ public interface IMovement
 {
     IEnumerable<Tile?> Dest(Tile from);
     IEnumerable<Tile?> Dest(PieceStandPosition from);
+    bool MustPromote(Tile from, Tile to);
+    bool CanPromote(Tile from, Tile to);
 }
 
-public class PornMovement(bool isBlack = true) : IMovement
+public class PawnMovement(bool isBlack = true) : IMovement
 {
     private readonly bool IsBlack = isBlack;
     public IEnumerable<Tile?> Dest(Tile from)
@@ -47,6 +49,12 @@ public class PornMovement(bool isBlack = true) : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => IsBlack ? to.Ranks == 1 : to.Ranks == 9;
+
+    public bool CanPromote(Tile from, Tile to) => IsBlack
+        ? (from.Ranks <= 3) || (to.Ranks <= 3)
+        : (from.Ranks >= 7) || (to.Ranks >= 7);
 }
 
 public class LanceMovement(bool isBlack = true) : IMovement
@@ -92,6 +100,12 @@ public class LanceMovement(bool isBlack = true) : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => IsBlack ? to.Ranks == 1 : to.Ranks == 9;
+
+    public bool CanPromote(Tile from, Tile to) => IsBlack
+        ? (from.Ranks <= 3) || (to.Ranks <= 3)
+        : (from.Ranks >= 7) || (to.Ranks >= 7);
 }
 
 public class KnightMovement(bool isBlack = true) : IMovement
@@ -133,6 +147,11 @@ public class KnightMovement(bool isBlack = true) : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => IsBlack ? to.Ranks <= 2 : to.Ranks >= 8;
+    public bool CanPromote(Tile from, Tile to) => IsBlack
+        ? (from.Ranks <= 3) || (to.Ranks <= 3)
+        : (from.Ranks >= 7) || (to.Ranks >= 7);
 }
 
 public class SilverMovement(bool isBlack = true) : IMovement
@@ -175,6 +194,12 @@ public class SilverMovement(bool isBlack = true) : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => IsBlack
+        ? (from.Ranks <= 3) || (to.Ranks <= 3)
+        : (from.Ranks >= 7) || (to.Ranks >= 7);
 }
 
 public class GoldMovement(bool isBlack = true) : IMovement
@@ -219,6 +244,10 @@ public class GoldMovement(bool isBlack = true) : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => false;
 }
 
 public class KingMovement : IMovement
@@ -252,10 +281,15 @@ public class KingMovement : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => false;
 }
 
-public class BishopMovement : IMovement
+public class BishopMovement(bool isBlack = true) : IMovement
 {
+    private readonly bool IsBlack = isBlack;
     public IEnumerable<Tile?> Dest(Tile from)
     {
         if (
@@ -316,10 +350,17 @@ public class BishopMovement : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => IsBlack
+        ? (from.Ranks <= 3) || (to.Ranks <= 3)
+        : (from.Ranks >= 7) || (to.Ranks >= 7);
 }
 
-public class RookMovement : IMovement
+public class RookMovement(bool isBlack = true) : IMovement
 {
+    private readonly bool IsBlack = isBlack;
     public IEnumerable<Tile?> Dest(Tile from)
     {
         if (
@@ -364,6 +405,12 @@ public class RookMovement : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => IsBlack
+        ? (from.Ranks <= 3) || (to.Ranks <= 3)
+        : (from.Ranks >= 7) || (to.Ranks >= 7);
 }
 
 public class HorseMovement : IMovement
@@ -445,6 +492,10 @@ public class HorseMovement : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => false;
 }
 
 public class DragonMovement : IMovement
@@ -510,14 +561,32 @@ public class DragonMovement : IMovement
             }
         }
     }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => false;
 }
+
+public class EmptyMovement : IMovement
+{
+    public IEnumerable<Tile?> Dest(Tile from)
+    { yield return null; }
+
+    public IEnumerable<Tile?> Dest(PieceStandPosition from)
+    { yield return null; }
+
+    public bool MustPromote(Tile from, Tile to) => false;
+
+    public bool CanPromote(Tile from, Tile to) => false;
+}
+
 
 public class PieceMovementFactory()
 {
     public static IMovement Get(string piece) => piece switch
     {
-        "p" => new PornMovement(isBlack: false),
-        "P" => new PornMovement(),
+        "p" => new PawnMovement(isBlack: false),
+        "P" => new PawnMovement(),
         "l" => new LanceMovement(isBlack: false),
         "L" => new LanceMovement(),
         "n" => new KnightMovement(isBlack: false),
@@ -528,9 +597,9 @@ public class PieceMovementFactory()
         "G" => new GoldMovement(),
         "K" => new KingMovement(),
         "k" => new KingMovement(),
-        "b" => new BishopMovement(),
+        "b" => new BishopMovement(isBlack: false),
         "B" => new BishopMovement(),
-        "r" => new RookMovement(),
+        "r" => new RookMovement(isBlack: false),
         "R" => new RookMovement(),
         "+p" => new GoldMovement(isBlack: false),
         "+P" => new GoldMovement(),
@@ -544,6 +613,7 @@ public class PieceMovementFactory()
         "+B" => new HorseMovement(),
         "+r" => new DragonMovement(),
         "+R" => new DragonMovement(),
+        "" => new EmptyMovement(),
         _ => throw new ArgumentException("Unexpected piece string"),
     };
 }

@@ -26,7 +26,7 @@
                     <!-- Only the piece image is rotated, so the count text stays upright. -->
                     <Image Height="32" Width="32"
                       RenderTransformOrigin="50%,50%"
-                      RenderTransform="{Binding $parent[parts:PieceStandView].((vm:GameViewModel)DataContext).IsFlipped, Converter={StaticResource FlipToRotate}}"
+                      RenderTransform="{Binding $parent[parts:PieceStandView].((vm:IBoardSetViewModel)DataContext).IsFlipped, Converter={StaticResource FlipToRotate}}"
                       Source="{Binding Piece, Converter={StaticResource PieceToBitmap}}"
                       Name="{Binding Piece}"
                       PointerPressed="OnPiecePointerPressed"/>

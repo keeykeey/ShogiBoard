@@ -13,14 +13,11 @@ public interface IGameService
     void InitPieceStand(GameState gameState);
     bool IsValidMove(IPosition from, Tile to, GameState gameState);
     bool IsSamePlayersPiece(IPosition from, Tile to, GameState gameState);
-    bool CanPromote(Tile fromTileRank, Tile destTileRank, GameState state);
 }
 
 public class GameService : IGameService
 {
     private const string startPos9Dim = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL";
-    private int BlackPromotionLine { get; set; } = 3;
-    private int WhitePromotionLine { get; set; } = 7;
 
     public void InitGameState(GameState gameState, bool inAGame, bool playerIsBlack, bool blackCanMovePiece)
     {
@@ -274,29 +271,6 @@ public class GameService : IGameService
             'P' or 'L' or 'N' or 'S' or 'G' or 'K' or 'B' or 'R' => true,
             _ => false
         };
-    }
-
-    public void SetPromotionLine(int bpl, int wpl)
-    {
-        BlackPromotionLine = bpl;
-        WhitePromotionLine = wpl;
-    }
-
-    public bool CanPromote(Tile from, Tile to, GameState gs)
-    {
-        string p = gs.Board.Get(rank: from.Ranks, file: from.Files) ?? " ";
-        if (BlackOwns(p) && p[0] != '+')
-        {
-            return (from.Ranks <= BlackPromotionLine) || (to.Ranks <= BlackPromotionLine);
-        }
-        else if (WhiteOwns(p) && p[0] != '+')
-        {
-            return (from.Ranks >= WhitePromotionLine) || (to.Ranks >= WhitePromotionLine);
-        }
-        else
-        {
-            return false;
-        }
     }
 
     private static bool BlackOwns(string piece)
