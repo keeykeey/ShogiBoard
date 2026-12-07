@@ -7,7 +7,7 @@ public class PornMovementTest
     [Fact]
     public void Test_BlackMovementFromTileIsAppropriate()
     {
-        PornMovement m = new();
+        PawnMovement m = new();
         Tile from = new(file: 9, rank: 9);
         List<Tile> results = [];
         Tile expect = new(file: 9, rank: 8);
@@ -22,7 +22,7 @@ public class PornMovementTest
     [Fact]
     public void Test_WhiteMovementFromTileIsAppropriate()
     {
-        PornMovement m = new(isBlack: false);
+        PawnMovement m = new(isBlack: false);
         Tile from = new(file: 1, rank: 1);
         List<Tile> results = [];
         Tile expect = new(file: 1, rank: 2);
@@ -37,7 +37,7 @@ public class PornMovementTest
     [Fact]
     public void Test_BlackMovementFromTileIsAppropriateAtTheCorner()
     {
-        PornMovement m = new();
+        PawnMovement m = new();
         Tile from = new(file: 1, rank: 1);
         List<Tile> results = [];
         foreach (var t in m.Dest(from))
@@ -50,7 +50,7 @@ public class PornMovementTest
     [Fact]
     public void Test_WhiteMovementFromTileIsAppropriateAtTheCorner()
     {
-        PornMovement m = new(isBlack: false);
+        PawnMovement m = new(isBlack: false);
         Tile from = new(file: 9, rank: 9);
         List<Tile> results = [];
         foreach (var t in m.Dest(from))
@@ -63,7 +63,7 @@ public class PornMovementTest
     [Fact]
     public void Test_BlackMovementFromPieceStandPositionIsAppropriate()
     {
-        PornMovement m = new();
+        PawnMovement m = new();
         PieceStandPosition from = new("P*");
         List<Tile> results = [];
         Tile oneOfExpects = new(file: 1, rank: 2);
@@ -84,7 +84,7 @@ public class PornMovementTest
     [Fact]
     public void Test_WhiteMovementFromPieceStandPositionIsAppropriate()
     {
-        PornMovement m = new();
+        PawnMovement m = new();
         PieceStandPosition from = new("p*");
         List<Tile> results = [];
         Tile oneOfExpects = new(file: 1, rank: 1);

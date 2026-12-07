@@ -174,12 +174,25 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         bool reversePiece = false;
         bool samePosition = PositionAnalysisService.IsSamePosition(MoveFrom, pos);
 
-        // if piece is same, reverse it
+        if (!samePosition && PositionAnalysisService.IsSamePlayersPiece(MoveFrom, pos, GameState))
+        {
+            Console.WriteLine("same players piece");
+            MoveFrom = pos;
+            return;
+        }
+
         if (GameState.InAGame)
         {
+            if (!PositionAnalysisService.IsValidMove(MoveFrom, pos, GameState)) return;
             if (MoveFrom is Tile from)
             {
-                if (PositionAnalysisService.CanPromote(from, pos, GameState))
+                string fpiece = GameState.Board.Get(rank: from.Ranks, file: from.Files);
+                IMovement movement = PieceMovementFactory.Get(fpiece);
+                if (movement.MustPromote(from, pos))
+                {
+                    reversePiece = true;
+                }
+                else if (movement.CanPromote(from, pos))
                 {
                     reversePiece = await DialogService.ShowConfirmAsync(
                         title: "Do you promote ?", message: "Do you promote ?",
@@ -190,14 +203,8 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         }
         else
         {
+            // if piece is same, reverse it
             if (samePosition) reversePiece = true;
-        }
-
-        if (!samePosition && PositionAnalysisService.IsSamePlayersPiece(MoveFrom, pos, GameState))
-        {
-            Console.WriteLine("same players piece");
-            MoveFrom = pos;
-            return;
         }
 
         bool flip = false;  // TODO : how to get flip from UI
@@ -235,8 +242,6 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
 
     private Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
     {
-        if (GameState.InAGame && !PositionAnalysisService.IsValidMove(from, to, GameState)) return Task.CompletedTask;
-
         var move = new PositionAnalysisMove(from, to, reverse, flip);
         string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
         if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))

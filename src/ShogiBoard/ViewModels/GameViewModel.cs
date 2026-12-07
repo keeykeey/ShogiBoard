@@ -173,7 +173,13 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         bool playerDoPromote = false;
         if (MoveFrom is Tile from)
         {
-            if (GameService.CanPromote(from, pos, GameState))
+            string fpiece = GameState.Board.Get(rank: from.Ranks, file: from.Files);
+            IMovement movement = PieceMovementFactory.Get(fpiece);
+            if (movement.MustPromote(from, pos))
+            {
+                playerDoPromote = true;
+            }
+            else if (movement.CanPromote(from, pos))
             {
                 playerDoPromote = await DialogService.ShowConfirmAsync(
                     title: "Do you promote ?", message: "Do you promote ?",
