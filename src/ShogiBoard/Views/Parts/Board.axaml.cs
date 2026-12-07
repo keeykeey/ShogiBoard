@@ -33,7 +33,7 @@ public partial class Board : UserControl
 
         if (col < 0 || col > 8 || row < 0 || row > 8) return;
 
-        if (DataContext is GameViewModel vm)
-            await vm.ClickBoard(col, row);
+        if (DataContext is IBoardSetViewModel ivm)
+            await ivm.ClickBoard(col, row);
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -5,21 +6,39 @@ using System.Runtime.CompilerServices;
 
 namespace ShogiBoard.Models;
 
-public class GameState(
-    bool inAGame = false,
-    bool playerIsBlack = true,
-    bool blackCanMovePiece = true)
+public class GameState
 {
-    public Board Board = new();
-    public PieceStand BlackPieceStand = new();
-    public PieceStand WhitePieceStand = new();
-    public bool InAGame { get; set; } = inAGame;
-    public bool PlayerIsBlack { get; set; } = playerIsBlack;
-    public bool BlackCanMovePiece { get; set; } = blackCanMovePiece;
+    public Board Board;
+    public PieceStand BlackPieceStand;
+    public PieceStand WhitePieceStand;
+    public bool InAGame { get; set; } 
+    public bool PlayerIsBlack { get; set; }
+    public bool BlackCanMovePiece { get; set; }
     public bool PlayerCanMovePiece
     {
         get => !InAGame || (PlayerIsBlack == BlackCanMovePiece);
     }
+
+    public GameState(bool inAGame = false, bool playerIsBlack = true, bool blackCanMovePiece = true)
+    {
+        Board = new();
+        BlackPieceStand = new();
+        WhitePieceStand = new();
+        InAGame  = inAGame;
+        PlayerIsBlack = playerIsBlack;
+        BlackCanMovePiece = blackCanMovePiece;
+    }
+
+    public GameState(GameState gs)
+    {
+        Board = new(gs.Board);
+        BlackPieceStand = new(gs.BlackPieceStand);
+        WhitePieceStand = new(gs.WhitePieceStand);
+        InAGame = gs.InAGame;
+        PlayerIsBlack = gs.PlayerIsBlack;
+        BlackCanMovePiece = gs.BlackCanMovePiece;
+    }
+
 }
 
 public class BoardRank : INotifyPropertyChanged
@@ -34,6 +53,21 @@ public class BoardRank : INotifyPropertyChanged
     public string Seven { get; set; } = ""; // File-7 in a Rank
     public string Eight { get; set; } = ""; // File-8 in a Rank
     public string Nine { get; set; } = "";  // File-9 in a Rank
+
+    public BoardRank() {}
+
+    public BoardRank(BoardRank br)
+    {
+        One = br.One;
+        Two = br.Two;
+        Three = br.Three;
+        Four = br.Four;
+        Five = br.Five;
+        Six = br.Six;
+        Seven = br.Seven;
+        Eight = br.Eight;
+        Nine = br.Nine;
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
@@ -99,6 +133,19 @@ public class BoardRank : INotifyPropertyChanged
                 throw new System.Exception($"Got unexpected file({file})");
         }
     }
+
+    public IEnumerable Files()
+    {
+        yield return One;
+        yield return Two;
+        yield return Three;
+        yield return Four;
+        yield return Five;
+        yield return Six;
+        yield return Seven;
+        yield return Eight;
+        yield return Nine;
+    }
 }
 
 public class Board
@@ -118,6 +165,20 @@ public class Board
     public Board()
     {
         NFile = A.NFile;
+    }
+
+    public Board(Board b)
+    {
+        NFile = b.NFile;
+        A = new(b.A);
+        B = new(b.B);
+        C = new(b.C);
+        D = new(b.D);
+        E = new(b.E);
+        F = new(b.F);
+        G = new(b.G);
+        H = new(b.H);
+        I = new(b.I);
     }
 
 
@@ -170,28 +231,29 @@ public class Board
                 throw new System.Exception($"Got unexpected file({file})");
         }
     }
-}
 
-public class PieceOnBoard(string piece) : INotifyPropertyChanged
-{
-    public string Piece { get; set; } = piece;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-    private void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
+    public IEnumerable Ranks()
     {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-
-    public void Set(string piece)
-    {
-        Piece = piece;
-        NotifyPropertyChanged(nameof(Piece));
+        yield return A;
+        yield return B;
+        yield return C;
+        yield return D;
+        yield return E;
+        yield return F;
+        yield return G;
+        yield return H;
+        yield return I;
     }
 }
 
 public class PieceStand
 {
+    public PieceStand() {}
+    public PieceStand(PieceStand ps)
+    {
+        Data = new ObservableCollection<PieceOnStand>(ps.Data.Select(pos => new PieceOnStand(pos)));
+    }
+
     public ObservableCollection<PieceOnStand> Data = [];
     public void Add(string piece)
     {
@@ -223,10 +285,22 @@ public class PieceStand
     }
 }
 
-public class PieceOnStand(string piece, int count): INotifyPropertyChanged
+public class PieceOnStand : INotifyPropertyChanged
 {
-    public string Piece { get; set; } = piece;
-    public int Count { get; set; } = count;
+    public string Piece { get; set; }
+    public int Count { get; set; }
+
+    public PieceOnStand(string piece, int count)
+    {
+        Piece = piece;
+        Count = count;
+    }
+
+    public PieceOnStand(PieceOnStand pos)
+    {
+        Piece = pos.Piece;
+        Count = pos.Count;
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void NotifyPropertyChanged([CallerMemberName] string propertyName = "")

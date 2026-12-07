@@ -1,0 +1,46 @@
+using System;
+using System.Threading;
+using System.Diagnostics;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace ShogiBoard.Models;
+
+public class EngineSessionStore
+{
+    public string EnginePath { get; set; } = string.Empty;
+    public Process? EngineProcess { get; set; }
+    public ConcurrentStack<string> ResponseStacks = new();
+    public Lock Lock  = new();
+    public (Func<string, bool> IsResponse, TaskCompletionSource<string> Tcs)? Pending;
+    // Allows only one 'position' + 'go' sequence at a time.
+    public SemaphoreSlim SearchSemaphore { get; } = new(1, 1);
+    public int BtimePositionAnalysis { get; set; } = 0;
+    public int WtimePositionAnalysis { get; set; } = 0;
+    public int ByoyomiPositionAnalysis { get; set; } = 3 * 1000;
+    public int MultiPV { get; set; } = 3;
+}
+
+public class BoardContextStore<TMove>
+{
+    public GameState State { get; } = new();
+    public GameRecordStore<TMove> Records { get; } = new();
+}
+
+public class TimerStore (
+    int byoyomi = 30,
+    int timeControlMin = 10,
+    int timeControlSec = 0
+) {
+    public GameTime TimeSetting { get; set; } = new(byoyomi, timeControlMin, timeControlSec);
+    public GameTime BlackTimeLeft { get; set; } = new(byoyomi, timeControlMin, timeControlSec);
+    public GameTime WhiteTimeLeft { get; set; } = new(byoyomi, timeControlMin, timeControlSec);
+    public CancellationTokenSource? TimerCts { get; set; } = new();
+
+    public void Reset()
+    {
+        BlackTimeLeft.Set(TimeSetting.ByoyomiSec, TimeSetting.TimeControlMin, TimeSetting.TimeControlSec);
+        WhiteTimeLeft.Set(TimeSetting.ByoyomiSec, TimeSetting.TimeControlMin, TimeSetting.TimeControlSec);
+    }
+}

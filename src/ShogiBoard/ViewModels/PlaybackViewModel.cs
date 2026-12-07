@@ -1,100 +1,77 @@
 using ShogiBoard.Services;
 using ShogiBoard.Models;
-using System;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.ViewModels;
 
-public partial class PlaybackViewModel : ViewModelBase
+public abstract partial class PlaybackViewModelBase : ViewModelBase
 {
-    private IGameService GameService { get; }
-    private GameState GameState { get; set; }
-    private GameRecordStore GameRecordStore { get; set; }
+    private const int SafeGuard = 500;
 
-    public PlaybackViewModel(IGameService gs, GameState gameState, GameRecordStore gameRecordStore)
-    {
-        GameService  = gs;
-        GameState = gameState;
-        GameRecordStore = gameRecordStore;
-    }
+    protected abstract bool StepPrev();
+
+    protected abstract bool StepNext();
+
+    [ObservableProperty]
+    public partial bool ClickedToggle { get; set; } = false;
 
     [RelayCommand]
-    private void OnPlayBackPrev()
-    {
-        if (GameRecordStore.GameRecordCurrent is GameRecordHead)
-        {
-            return;
-        }
-        else if (GameRecordStore.GameRecordCurrent is GameRecord gr)
-        {
-            GameService.BoardDataPrev(
-                from: gr.Move.MoveTo,  // intentionally set Move.MoveTo to from argument because this process roll backs the state.
-                to: gr.Move.MoveFrom,  // intentionally set Move.MoveFrom to to argument because this process roll backs the state.
-                promoted: gr.Move.DoPromote,
-                pieceTaked: gr.PieceTaked,
-                state: GameState
-            );
-
-            IGameRecord? prev = gr.GetPrev();
-            if (prev is not null)
-            {
-                GameRecordStore.GameRecordCurrent = prev;
-            }
-        }
-        else if (GameRecordStore.GameRecordCurrent is GameRecordTail grt)
-        {
-            IGameRecord? prev = grt.GetPrev();
-            if (prev is not null)
-            {
-                GameRecordStore.GameRecordCurrent = prev;
-            }
-            OnPlayBackPrev();
-        }
-    }
+    private void OnPlayBackPrev() { StepPrev(); ClickedToggle = !ClickedToggle; }
 
     [RelayCommand]
-    private void OnPlayBackNext()
-    {
-        if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecordHead _)
-        {
-            throw new Exception("Unexpected behavior that GameRecordCurrent.GetNext() returns GameRecordHead");
-        }
-        else if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecord gr)
-        {
-            GameService.BoardDataNext(
-                from: gr.Move.MoveFrom,  // intentionally set Move.MoveTo to from argument because this process roll backs the state.
-                to: gr.Move.MoveTo,  // intentionally set Move.MoveFrom to to argument because this process roll backs the state.
-                promote: gr.Move.DoPromote,
-                state: GameState
-            );
-
-            GameRecordStore.GameRecordCurrent = gr;
-        }
-        else if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecordTail _)
-        {
-            return;
-        }
-    }
+    private void OnPlayBackNext() { StepNext(); ClickedToggle = !ClickedToggle; }
 
     [RelayCommand]
     private void OnPlayBackStart()
     {
-        int safeGuard = 500;
-        while (GameRecordStore.GameRecordCurrent.GetPrev() is not null)
-        {
-            OnPlayBackPrev();
-            if (--safeGuard <= 0) break;
-        }
+        for (int i = 0; i < SafeGuard && StepPrev(); i++) { }
+        ClickedToggle = !ClickedToggle;
     }
 
     [RelayCommand]
     private void OnPlayBackLast()
     {
-        int safeGuard = 500;
-        while (GameRecordStore.GameRecordCurrent.GetNext() is not null)
+        for (int i = 0; i < SafeGuard && StepNext(); i++) { }
+        ClickedToggle = !ClickedToggle;
+    }
+}
+
+public class PlaybackViewModel<TMove>(
+    BoardContextStore<TMove> bcs,
+    IMoveApplier<TMove> moveApplier
+) : PlaybackViewModelBase {
+    private GameState GameState { get; } = bcs.State;
+    private GameRecordStore<TMove> GameRecordStore { get; } = bcs.Records;
+    private IMoveApplier<TMove> MoveApplier { get; } = moveApplier;
+
+    protected override bool StepPrev()
+    {
+        IGameRecord current = GameRecordStore.GameRecordCurrent;
+        if (current is GameRecordTail && current.GetPrev() is IGameRecord beforeTail)
         {
-            OnPlayBackNext();
-            if (--safeGuard <= 0) break;
+            current = beforeTail;
+            GameRecordStore.GameRecordCurrent = beforeTail;
         }
+
+        if (current is not GameRecord<TMove> gr) return false;
+
+        MoveApplier.Prev(gr, GameState);
+
+        IGameRecord? prev = gr.GetPrev();
+        if (prev is not null)
+        {
+            GameRecordStore.GameRecordCurrent = prev;
+        }
+        return true;
+    }
+
+    protected override bool StepNext()
+    {
+        if (GameRecordStore.GameRecordCurrent.GetNext() is not GameRecord<TMove> next) return false;
+
+        MoveApplier.Next(next, GameState);
+        GameRecordStore.GameRecordCurrent = next;
+        return true;
     }
 }

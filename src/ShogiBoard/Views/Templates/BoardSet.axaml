@@ -5,10 +5,9 @@
              xmlns:parts="using:ShogiBoard.Views.Parts"
              xmlns:vm="using:ShogiBoard.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="vm:GameViewModel"
-             x:Class="ShogiBoard.Views.Templates.Game">
-            <StackPanel Margin="60, 0, 60, 0">
-              <parts:UserOperation />
+             x:DataType="vm:IBoardSetViewModel"
+             x:Class="ShogiBoard.Views.Templates.BoardSet">
+            <StackPanel>
               <Grid
                 ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto"
                 RowSpacing="4" ColumnSpacing="4"
@@ -24,8 +23,11 @@
                   Grid.Row="0" Grid.Column="2"
                 />
               </Grid>
-              <parts:Board />
-              <Grid>
+              <parts:Board/>
+              <Grid
+                ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto"
+                RowSpacing="4" ColumnSpacing="4"
+              >
                 <parts:PieceStandView
                   Pieces="{Binding BottomPieceStand}"
                   HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -37,6 +39,5 @@
                   Grid.Row="0" Grid.Column="2"
                 />
               </Grid>
-              <parts:Playback DataContext="{Binding PlaybackViewModel}"/>
             </StackPanel>
 </UserControl>

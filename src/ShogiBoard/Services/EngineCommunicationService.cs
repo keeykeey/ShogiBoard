@@ -3,125 +3,161 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using ShogiBoard.Models;
 using System.Threading.Tasks;
+using System.Linq;
 using System.Threading;
 
 namespace ShogiBoard.Services;
 
 public interface IEngineCommunicationService
 {
-    void Send(string m);
-    Task<string> SendAsync(string m, Func<string, bool> isResponse, TimeSpan? timeout = null);
-    Task StartAsync(string executablePath);
-    Task<string> SendSfen(IEnumerable<Move> moves, GameTime bgt, GameTime wgt, int byoyomiMiliSec);
+    void Send(EngineSessionStore ess, string m);
+    Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool> isResponse, TimeSpan? timeout = null, CancellationToken ct = default, string? cancelMessage = null);
+    Task<bool> StartAsync(EngineSessionStore ess, Action<string>? responseReceived);
+    Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1, CancellationToken ct = default);
     string CreateSfen(IEnumerable<Move> moves);
-    void Quit();
-    void Kill();
-    void NewGame();
-    void GameWin();
-    void GameLose();
-    void GameDraw();
-    IEnumerable<string> PopAllResponseStack();
+    string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1);
+    void Quit(EngineSessionStore ess);
+    void Kill(EngineSessionStore ess);
+    void NewGame(EngineSessionStore ess);
+    void GameWin(EngineSessionStore ess);
+    void GameLose(EngineSessionStore ess);
+    void GameDraw(EngineSessionStore ess);
+    IEnumerable<string> PopAllResponseStack(EngineSessionStore ess);
 }
 
-public class EngineCommunicationService(UsiCommunication usi) : IEngineCommunicationService
+public class EngineCommunicationService : IEngineCommunicationService
 {
-    public UsiCommunication Usi { get; set; } = usi;
-
-    private readonly Lock _lock = new();
-    private (Func<string, bool> IsResponse, TaskCompletionSource<string> Tcs)? _pending;
-
-    public async Task StartAsync(string executablePath)
+    public async Task<bool> StartAsync(EngineSessionStore ess, Action<string>? responseReceived)
     {
-        if (Usi.EngineProcess is { HasExited: false }) return;
+        if (ess.EngineProcess is { HasExited: false }) return false;
 
         var psi = new ProcessStartInfo
         {
-            FileName=executablePath,
+            FileName=ess.EnginePath,
             UseShellExecute=false,
             RedirectStandardInput=true,
             RedirectStandardOutput=true,
             RedirectStandardError=true,
         };
 
-        Usi.EngineProcess = new Process{ StartInfo=psi, EnableRaisingEvents=true };
-        Usi.EngineProcess.OutputDataReceived += (_, args) => OutputDataReceived(args);
-        Usi.EngineProcess.Exited += (_, _) =>
+        ess.EngineProcess = new Process{ StartInfo=psi, EnableRaisingEvents=true };
+        ess.EngineProcess.OutputDataReceived += (_, args) => OutputDataReceived(args, ess, responseReceived);
+        ess.EngineProcess.Exited += (_, _) =>
         {
-            lock (_lock) { _pending?.Tcs.TrySetException(new InvalidOperationException("Engine exited")); }
+            lock (ess.Lock) { ess.Pending?.Tcs.TrySetException(new InvalidOperationException("Engine exited")); }
         };
 
-        Usi.EngineProcess.Start();
-        Usi.EngineProcess.BeginOutputReadLine();
+        ess.EngineProcess.Start();
+        ess.EngineProcess.BeginOutputReadLine();
 
         try
         {
-            await SendAsync(UsiMessage.USI, response => response == UsiMessage.USI_OK, TimeSpan.FromSeconds(5));
-            await SendAsync(UsiMessage.IS_READY, response => response == UsiMessage.READY_OK);
+            await SendAsync(ess, UsiMessage.USI, response => response == UsiMessage.USI_OK, TimeSpan.FromSeconds(5));
+            await SendAsync(ess, UsiMessage.IS_READY, response => response == UsiMessage.READY_OK);
+            return true;
         }
         catch
         {
-            Kill();
+            Kill(ess);
             throw;
         }
     }
 
-    private void OutputDataReceived(DataReceivedEventArgs args)
+    private static void OutputDataReceived(DataReceivedEventArgs args, EngineSessionStore ess, Action<string>? responseReceived)
     {
         if (args.Data is null) return;
 
-        lock (_lock)
+        lock (ess.Lock)
         {
-            if (_pending is { } p && p.IsResponse(args.Data))
+            if (ess.Pending is { } p && p.IsResponse(args.Data))
             {
                 p.Tcs.TrySetResult(args.Data);
             }
         }
-        Usi.ResponseStacks.Push(args.Data);
+        responseReceived?.Invoke(args.Data);
     }
 
-    public void Send(string m)
+    public void Send(EngineSessionStore ess, string m)
     {
-        if (Usi.EngineProcess is not { HasExited: false}) return;
-        Usi.EngineProcess.StandardInput.WriteLine(m);
+        if (ess.EngineProcess is not { HasExited: false}) return;
+        ess.EngineProcess.StandardInput.WriteLine(m);
     }
 
-    public async Task<string> SendAsync(string m, Func<string, bool>isResponse, TimeSpan? timeout = null)
+    /// <summary>
+    /// Sends <paramref name="m"/> and waits for the response that matches <paramref name="isResponse"/>.
+    /// When <paramref name="ct"/> is cancelled and <paramref name="cancelMessage"/> is given,
+    /// it sends <paramref name="cancelMessage"/> (e.g. 'stop') and waits for the response to be drained
+    /// before throwing <see cref="OperationCanceledException"/>, so the engine is idle afterwards.
+    /// </summary>
+    public async Task<string> SendAsync(EngineSessionStore ess, string m, Func<string, bool>isResponse, TimeSpan? timeout = null, CancellationToken ct = default, string? cancelMessage = null)
     {
-        if (Usi.EngineProcess is not { HasExited: false })
+        if (ess.EngineProcess is not { HasExited: false })
         {
             throw new InvalidOperationException("Engine is not running");
         }
 
-
         var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_lock)
+        lock (ess.Lock)
         {
-            if (_pending is not null) throw new InvalidOperationException("Already waiting for a response");
-            _pending = (isResponse, tcs);
+            if (ess.Pending is not null) throw new InvalidOperationException("Already waiting for a response");
+            ess.Pending = (isResponse, tcs);
         }
 
         try
         {
-            Send(m);
-            return await tcs.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(10));
+            Send(ess, m);
+            try
+            {
+                return await tcs.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(10), ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested && cancelMessage is not null)
+            {
+                Send(ess, cancelMessage);
+                try
+                {
+                    // Drain the response of the cancelled request so that it is not taken as the next one's.
+                    await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"Draining the cancelled response failed: {e.Message}");
+                }
+                throw;
+            }
         }
         finally
         {
-            lock (_lock) { _pending = null; }
+            lock (ess.Lock) { ess.Pending = null; }
         }
 
     }
 
-    public async Task<string> SendSfen(IEnumerable<Move> moves, GameTime bgt, GameTime wgt, int byoyomiMiliSec)
+    public async Task<string> SendSfen(EngineSessionStore ess, string sfen, int btime, int wtime, int byoyomiMiliSec, int multipv = 1, CancellationToken ct = default)
     {
-        string sfen = CreateSfen(moves);
-        Send(sfen);
-        string bestMove = await SendAsync(
-            $"{UsiMessage.GO} btime {bgt.TimeControlMiliSec} wtime {wgt.TimeControlMiliSec} byoyomi {byoyomiMiliSec}",
-            response => response.StartsWith(UsiMessage.BEST_MOVE),
-            TimeSpan.FromMinutes((byoyomiMiliSec + 3000)/ 1000)
-        );
-        return bestMove;
+        // Serialize searches: the next 'position' must not be sent while the engine is still searching.
+        await ess.SearchSemaphore.WaitAsync(ct);
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            // Discard 'info' lines left by a previous (possibly cancelled) search.
+            PopAllResponseStack(ess).ToList();
+
+            Send(ess, sfen);
+            if (multipv > 1) Send(ess, UsiMessage.SET_OPTION(name: UsiMessage.MULTI_PV, value: $"{multipv}"));
+            string bestMove = await SendAsync(
+                ess,
+                $"{UsiMessage.GO} btime {btime} wtime {wtime} byoyomi {byoyomiMiliSec}",
+                response => response.StartsWith(UsiMessage.BEST_MOVE),
+                TimeSpan.FromSeconds((byoyomiMiliSec + 3000)/ 1000) + TimeSpan.FromSeconds(5),
+                ct,
+                UsiMessage.STOP
+            );
+            return bestMove;
+        }
+        finally
+        {
+            ess.SearchSemaphore.Release();
+        }
     }
 
     public string CreateSfen(IEnumerable<Move> _moves)
@@ -131,43 +167,100 @@ public class EngineCommunicationService(UsiCommunication usi) : IEngineCommunica
         return sfen;
     }
 
-    public void Quit()
+    public string CreateSfen(GameState gameState, IEnumerable<Move>? moves = null, int turnCount = 1)
     {
-        Send(UsiMessage.QUIT);
+        string position = BoardToPosition(gameState.Board);
+
+        string turn = gameState.BlackCanMovePiece ? "b" : "w";
+        string blackPieceOnStand = string.Join("", gameState.BlackPieceStand.Data.Select(p => p.Count > 1 ? $"{p.Count}{p.Piece}" : p.Piece));
+        string whitePieceOnStand = string.Join("", gameState.WhitePieceStand.Data.Select(p => p.Count > 1 ? $"{p.Count}{p.Piece}" : p.Piece));
+        List<string> list = ["position", position, turn, $"{blackPieceOnStand}{whitePieceOnStand}", $"- {turnCount}"];
+
+        if (moves is not null)
+        {
+            string m = string.Join(" ", moves);
+            list.Add($"moves {m}");
+        }
+
+        string sfen = string.Join(" ", list.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        return sfen;
     }
 
-    public void Kill()
+    private static string BoardToPosition(Board b)
     {
-        if (Usi.EngineProcess is { HasExited: false})
+        List<string> ranks = [];
+        foreach (BoardRank boardRank in b.Ranks() )
         {
-            Usi.EngineProcess.Kill();
+            int c = 0;
+            string rank = "";
+            foreach(string piece in boardRank.Files())
+            {
+                // Files() returns from One to Nine.
+                // File Nine should be at the left. And File One should be at the right.
+                if (piece == string.Empty)
+                {
+                    c += 1;
+                    continue;
+                }
+                else
+                {
+                    if (c > 0)
+                    {
+                        rank = $"{piece}{c}{rank}";
+                    }
+                    else
+                    {
+                        rank = $"{piece}{rank}";
+                    }
+                    c = 0;
+                }
+            }
+            if (c > 0) rank =  $"{c}{rank}";
+            ranks.Add(rank);
+        }
+
+        string position = string.Join("/", ranks);
+        return position;
+    }
+
+    public void Quit(EngineSessionStore ess)
+    {
+        Send(ess, UsiMessage.QUIT);
+    }
+
+    public void Kill(EngineSessionStore ess)
+    {
+        if (ess.EngineProcess is { HasExited: false})
+        {
+            ess.EngineProcess.Kill();
             Console.WriteLine("Engine process is killed");
         }
     }
 
-    public void NewGame()
+    public void NewGame(EngineSessionStore ess)
     {
-        Send(UsiMessage.NEW_GAME);
+        Send(ess, UsiMessage.NEW_GAME);
     }
 
-    public void GameWin()
+    public void GameWin(EngineSessionStore ess)
     {
-        Send($"{UsiMessage.GAME_OVER} {UsiMessage.WIN}");
+        Send(ess, $"{UsiMessage.GAME_OVER} {UsiMessage.WIN}");
     }
 
-    public void GameLose()
+    public void GameLose(EngineSessionStore ess)
     {
-        Send($"{UsiMessage.GAME_OVER} {UsiMessage.LOSE}");
+        Send(ess, $"{UsiMessage.GAME_OVER} {UsiMessage.LOSE}");
     }
 
-    public void GameDraw()
+    public void GameDraw(EngineSessionStore ess)
     {
-        Send($"{UsiMessage.GAME_OVER} {UsiMessage.DRAW}");
+        Send(ess, $"{UsiMessage.GAME_OVER} {UsiMessage.DRAW}");
     }
 
-    public IEnumerable<string> PopAllResponseStack()
+    public IEnumerable<string> PopAllResponseStack(EngineSessionStore ess)
     {
-        while (Usi.ResponseStacks.TryPop(out string? s))
+        while (ess.ResponseStacks.TryPop(out string? s))
         {
             yield return s;
         }

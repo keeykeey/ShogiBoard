@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.Models;
 
@@ -43,8 +44,9 @@ public class GameRecordTail : IGameRecord
     public void LinkNext(IGameRecord next) { /** void */}
 }
 
-public class GameRecord(
-    Move move,
+public class GameRecord<MoveType>(
+    MoveType move,
+    bool resigned,
     string pieceTaked = "",
     int? score = null,
     int? byoyomiBlack = null,
@@ -54,9 +56,10 @@ public class GameRecord(
     int? timeControlMinWhite = null,
     int? timeControlSecWhite = null
 ) : IGameRecord {
-    public Move Move { get; } = move;
+    public MoveType Move { get; } = move;
+    public bool Resigned = resigned;
     public string PieceTaked { get; } = pieceTaked;
-    public int? Score { get; } = score;
+    public int? Score { get; set; } = score;
     public int? ByoyomiBlack { get; } = byoyomiBlack;
     public int? TimeControlMinBlack { get; } = timeControlMinBlack;
     public int? TimeControlSecBlack { get; } = timeControlSecBlack;
@@ -65,7 +68,7 @@ public class GameRecord(
     public int? TimeControlSecWhite { get; } = timeControlSecWhite;
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
-    private List<GameRecord> BranchNext { get; set; } = [];
+    private List<GameRecord<MoveType>> BranchNext { get; set; } = [];
 
     public IGameRecord? GetNext() => Next;
     public void LinkNext(IGameRecord next)
@@ -80,25 +83,26 @@ public class GameRecord(
         Prev = prev;
     }
 
-    public GameRecord? GetBranchNext(int branchIndex)
+    public GameRecord<MoveType>? GetBranchNext(int branchIndex)
     {
         if (branchIndex < 0 || branchIndex >= BranchNext.Count) throw new System.ArgumentException($"Index out of range ({branchIndex})");
 
         return BranchNext[branchIndex];
     }
 
-    public void SetBranchNext(GameRecord next)
+    public void SetBranchNext(GameRecord<MoveType> next)
     {
         next.Prev = this;
         BranchNext.Add(next);
     }
 }
 
-public class GameRecordStore
+public partial class GameRecordStore<MoveType>: ObservableObject
 {
     public readonly GameRecordHead GameRecordHead = new();
     public readonly GameRecordTail GameRecordTail = new();
-    public IGameRecord GameRecordCurrent { get; set; }
+    [ObservableProperty]
+    public partial IGameRecord GameRecordCurrent { get; set; }
     public GameRecordStore()
     {
         GameRecordHead.LinkNext(GameRecordTail);
@@ -111,20 +115,20 @@ public class GameRecordStore
         GameRecordCurrent = GameRecordHead;
     }
 
-    public void LinkNext(GameRecord gr)
+    public void LinkNext(GameRecord<MoveType> gr)
     {
         gr.LinkNext(GameRecordTail);
         GameRecordCurrent.LinkNext(gr);
         GameRecordCurrent = gr;
     }
 
-    public IEnumerable<Move> Moves()
+    public IEnumerable<MoveType> Moves()
     {
         IGameRecord? runner = GameRecordHead;
         int safeGuard = 500;
         while(runner is not null && --safeGuard >= 0)
         {
-            if (runner is GameRecord gm)
+            if (runner is GameRecord<MoveType> gm)
             {
                 yield return gm.Move;
             }

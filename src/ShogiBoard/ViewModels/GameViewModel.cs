@@ -9,18 +9,18 @@ using System.Threading.Tasks;
 
 namespace ShogiBoard.ViewModels;
 
-public partial class GameViewModel : ViewModelBase
+public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
 {
-    public PlaybackViewModel PlaybackViewModel { get; }
+    public PlaybackViewModel<Move> PlaybackViewModel { get; }
     private IEngineCommunicationService EngineCommunicator { get; }
     private IGameService GameService { get; }
     private IDialogService DialogService { get; }
     private ITimerService TimerService { get; }
     private GameState GameState { get; set; }
-    private GameRecordStore GameRecordStore { get; set; }
+    private GameRecordStore<Move> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
     public TimerStore TimerStore { get; set; }
-    private EngineSettingStore EngineSettingStore { get; set; }
+    private EngineSessionStore EngineSessionStore { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
@@ -33,22 +33,23 @@ public partial class GameViewModel : ViewModelBase
     public GameTime BottomGameTime => IsFlipped ? TimerStore.WhiteTimeLeft : TimerStore.BlackTimeLeft;
 
     public GameViewModel(
-        PlaybackViewModel playbackViewModel,
+        PlaybackViewModel<Move> playbackViewModel,
         IEngineCommunicationService ecs, IGameService gs, IDialogService ds, ITimerService timerService,
-        GameState gameState, GameRecordStore gameRecordStore, TimerStore timerStore, EngineSettingStore engineSettingStore
+        BoardContextStore<Move> bcs,
+        TimerStore timerStore, EngineSessionStore engineSessionStore
     ) {
         PlaybackViewModel = playbackViewModel;
         EngineCommunicator = ecs;
         GameService  = gs;
         DialogService  = ds;
         TimerService = timerService;
-        GameState = gameState;
-        GameRecordStore = gameRecordStore;
+        GameState = bcs.State;
+        GameRecordStore = bcs.Records;
         GameService.Init9DimBoardData(GameState);
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         TimerStore = timerStore;
-        EngineSettingStore = engineSettingStore;
+        EngineSessionStore = engineSessionStore;
     }
 
     private IPosition? MoveFrom { get; set; } = null;
@@ -61,7 +62,7 @@ public partial class GameViewModel : ViewModelBase
             bool ok = await DialogService.ShowConfirmAsync(title: "Start new game", "Are you sure you quit current game and start new?", yes: "yes", no: "no", h: 120, w: 240);
             if (!ok) return;
 
-            EngineCommunicator.GameDraw();
+            EngineCommunicator.GameDraw(EngineSessionStore);
         }
 
         bool started = await StartEngine();
@@ -75,7 +76,7 @@ public partial class GameViewModel : ViewModelBase
         
         GameRecordStore.Reset();
 
-        EngineCommunicator.NewGame();
+        EngineCommunicator.NewGame(EngineSessionStore);
         TimerService.RestartTimer(timerStore: TimerStore, turnIsBlack: GameState.BlackCanMovePiece, TimeLose);
 
         if (!playerIsBlack)
@@ -89,8 +90,8 @@ public partial class GameViewModel : ViewModelBase
     {
         TimerService.StopTimer(timerStore: TimerStore);
         GameState.InAGame = false;
-        EngineCommunicator.GameDraw();
-        EngineCommunicator.Quit();
+        EngineCommunicator.GameDraw(EngineSessionStore);
+        EngineCommunicator.Quit(EngineSessionStore);
         ClearMoveFrom();
     }
 
@@ -112,15 +113,9 @@ public partial class GameViewModel : ViewModelBase
         GameRecordStore.Reset();
     }
 
-    public void KillEngine()
-    {
-        TimerService.StopTimer(timerStore: TimerStore);
-        EngineCommunicator.Kill();
-    }
-
     private async Task<bool> StartEngine()
     {
-        if (EngineSettingStore.EnginePath == string.Empty)
+        if (EngineSessionStore.EnginePath == string.Empty)
         {
             await DialogService.ShowMessageAsync(title: "Engine is not selected", message: "Please select engine path", onCloseText: "ok", h: 120, w: 240);
             return false;
@@ -128,7 +123,7 @@ public partial class GameViewModel : ViewModelBase
 
         try
         {
-            await EngineCommunicator.StartAsync(EngineSettingStore.EnginePath);
+            await EngineCommunicator.StartAsync(EngineSessionStore, s => Console.WriteLine($"Response: {s}"));
             return true;
         }
         catch (TimeoutException e)
@@ -215,11 +210,11 @@ public partial class GameViewModel : ViewModelBase
 
     private void GameRecordSetNext(Move m, string pieceToTake)
     {
-        int? score = UsiParser.ExtractScoreOfMove(EngineCommunicator.PopAllResponseStack(), m.ToString());
-        GameRecord gr = new(
+        GameRecord<Move> gr = new(
             move: m,
+            resigned: false,
             pieceTaked: pieceToTake,
-            score: score,
+            score: null,
             byoyomiBlack: TimerStore.BlackTimeLeft.ByoyomiSec,
             timeControlMinBlack: TimerStore.BlackTimeLeft.TimeControlMin,
             timeControlSecBlack: TimerStore.BlackTimeLeft.TimeControlSec,
@@ -237,7 +232,6 @@ public partial class GameViewModel : ViewModelBase
         GameRecordSetNext(move, pieceToTakeOrEmpty);
 
         GameService.BoardDataNext(move.MoveFrom, move.MoveTo, move.DoPromote, GameState);
-        GameService.NextTurn(GameState);
 
         if (GameState.InAGame)
         {
@@ -250,10 +244,12 @@ public partial class GameViewModel : ViewModelBase
         try
         {
             IEnumerable<Move> moves = GameRecordStore.Moves();
+            string sfen = EngineCommunicator.CreateSfen(moves);
             string bestMoveResponse = await EngineCommunicator.SendSfen(
-                moves,
-                TimerStore.BlackTimeLeft,
-                TimerStore.WhiteTimeLeft,
+                EngineSessionStore,
+                sfen,
+                TimerStore.BlackTimeLeft.TimeControlMiliSec,
+                TimerStore.WhiteTimeLeft.TimeControlMiliSec,
                 GameState.PlayerIsBlack ? TimerStore.WhiteTimeLeft.ByoyomiMiliSec : TimerStore.BlackTimeLeft.ByoyomiMiliSec);
             string bestMove = UsiParser.ParseBestmove(bestMoveResponse);
 
@@ -269,7 +265,6 @@ public partial class GameViewModel : ViewModelBase
                 string pieceToTakeOrEmpty = GameState.Board.Get(rank: bm.MoveTo.Ranks, file: bm.MoveTo.Files);
                 GameRecordSetNext(bm, pieceToTakeOrEmpty);
                 GameService.BoardDataNext(bm.MoveFrom, bm.MoveTo, bm.DoPromote, GameState);
-                GameService.NextTurn(GameState);
                 if (GameState.InAGame)
                 {
                     TimerService.RestartTimer(TimerStore, GameState.BlackCanMovePiece, TimeLose);

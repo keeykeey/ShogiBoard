@@ -29,9 +29,9 @@ public partial class PieceStandView : UserControl
         string? pieceName =  img.Name;
         if (pieceName is null) return;
 
-        if (DataContext is GameViewModel vm)
+        if (DataContext is IBoardSetViewModel ivm)
         {
-            vm.ClickPieceStand($"{pieceName}*");
+            ivm.ClickPieceStand($"{pieceName}*");
         }
     }
 }

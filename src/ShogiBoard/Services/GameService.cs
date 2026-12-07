@@ -11,7 +11,6 @@ public interface IGameService
     void BoardDataNext(IPosition from, Tile to, bool promote, GameState state);
     void BoardDataPrev(Tile from, IPosition to, bool promoted, string pieceTaked, GameState state);
     void InitPieceStand(GameState gameState);
-    void NextTurn(GameState state);
     bool IsValidMove(IPosition from, Tile to, GameState gameState);
     bool IsSamePlayersPiece(IPosition from, Tile to, GameState gameState);
     bool CanPromote(Tile fromTileRank, Tile destTileRank, GameState state);
@@ -96,6 +95,7 @@ public class GameService : IGameService
         if (from is Tile tile)
         {
             string fpiece = gameState.Board.Get(rank: tile.Ranks, file: tile.Files);
+            if (WhiteOwns(fpiece) == gameState.BlackCanMovePiece) return false;
             if (fpiece.Length < 1) throw new System.Exception("fpiece has no value");
 
             IMovement movement = PieceMovementFactory.Get(fpiece);
@@ -118,6 +118,7 @@ public class GameService : IGameService
         }
         else if (from is PieceStandPosition psp)
         {
+            if (WhiteOwns(psp.PieceChar) == gameState.BlackCanMovePiece) return false;
             IMovement movement = PieceMovementFactory.Get(psp.PieceChar);
             foreach (Tile? t in movement.Dest(psp))
             {
@@ -206,6 +207,8 @@ public class GameService : IGameService
         {
             throw new System.Exception("Unexpected Operation");
         }
+
+        NextTurn(state);
     }
 
     public void BoardDataPrev(Tile from, IPosition to, bool promoted, string pieceTaked, GameState state)
@@ -242,6 +245,8 @@ public class GameService : IGameService
         {
             throw new System.Exception("Unexpected Operation");
         }
+
+        NextTurn(state);
     }
 
     public void InitPieceStand(GameState gameState)
@@ -256,12 +261,9 @@ public class GameService : IGameService
         }
     }
 
-    public void NextTurn(GameState gs)
+    private static void NextTurn(GameState gs)
     {
-        if (gs.InAGame)
-        {
-            gs.BlackCanMovePiece = !gs.BlackCanMovePiece;
-        }
+        gs.BlackCanMovePiece = !gs.BlackCanMovePiece;
     }
 
     private static bool IsValidPieceChar(char ch)

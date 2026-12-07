@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm)
         {
-            vm.GameViewModel.KillEngine();
+            vm.KillEngine();
         }
     }
 
@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm)
         {
-            vm.GameViewModel.KillEngine();
+            vm.KillEngine();
         }
     }
 }
