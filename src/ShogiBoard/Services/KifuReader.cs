@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using ShogiBoard.Models;
+using System;
+
+namespace ShogiBoard.Services;
+
+public class KifuReader()
+{
+    public static IEnumerable<KifuMoveRecord> ReadLine(string kifu)
+    {
+        Queue<string> lines = new(kifu.Split("\n"));
+        while (lines.TryDequeue(out string? line))
+        {
+            KifuMoveRecord? _kmr = KifuParser.TryGetMoveRecord(line);
+            if (_kmr is KifuMoveRecord kmr)
+            {
+                yield return kmr;
+            }
+            else
+            {
+                continue;
+            }
+        }
+    }
+
+    public static IEnumerable<GameRecord<PositionAnalysisMove>> Read(string kifu, IPositionAnalysisService boardUpdater)
+    {
+        GameState gs = new();
+        boardUpdater.InitGameState(gameState: gs, inAGame: true, playerIsBlack: true, blackCanMovePiece: true);
+        GameTime prevBlackTimeControl = new(byoyomi: 0, timeControlMin: 0, timeControlSec: 0);
+        GameTime prevWhiteTimeControl = new(byoyomi: 0, timeControlMin: 0, timeControlSec: 0);
+        foreach ( KifuMoveRecord kmr in ReadLine(kifu))
+        {
+            if (kmr.Move is PositionAnalysisMove pam)
+            {
+                string pieceToTake = pam.MoveTo is Tile tile ? gs.Board.Get(file: tile.Files, rank: tile.Ranks) : string.Empty;
+                bool success = boardUpdater.TryApplyBoardDataNext(from: pam.MoveFrom, to: pam.MoveTo, reverse: pam.DoReverse, state: gs);
+                if (success)
+                {
+                    bool turnIsBlack = kmr.Turn % 2 == 1;
+                    GameTime t = new(
+                        byoyomi: int.TryParse(kmr.Byoyomi.AsSpan(2, 2), out int b) ? b : 0,
+                        timeControlMin: int.TryParse(kmr.TimeControl.AsSpan(3,2), out int m) ? m : 0,
+                        timeControlSec: int.TryParse(kmr.TimeControl.AsSpan(6,2), out int s) ? s : 0
+                    );
+                    GameRecord<PositionAnalysisMove> gr = new(
+                        move: pam, resigned: kmr.Resigned, pieceTaked: pieceToTake, score: null,
+                        timeControlMinBlack: turnIsBlack ? t.TimeControlMin : prevBlackTimeControl.TimeControlMin,
+                        timeControlMinWhite: turnIsBlack ? prevWhiteTimeControl.TimeControlMin : t.TimeControlMin,
+                        timeControlSecBlack: turnIsBlack ? t.TimeControlSec : prevBlackTimeControl.TimeControlSec,
+                        timeControlSecWhite: turnIsBlack ? prevWhiteTimeControl.TimeControlSec : t.TimeControlSec,
+                        byoyomiBlack: turnIsBlack ? t.ByoyomiSec : prevBlackTimeControl.ByoyomiSec,
+                        byoyomiWhite: turnIsBlack ? prevWhiteTimeControl.ByoyomiSec : t.ByoyomiSec);
+                    
+                    yield return gr;
+                }
+            }
+        }
+    }
+}
+
+// 1 ７六歩(77)   ( 0:03/00:00:03)
+// 121 ６八銀打   ( 0:15/00:09:40)
+// 106 ４八角成(15)   ( 0:15/00:05:45)
+// 106 ４八角不成(15)   ( 0:15/00:05:45)
+// 98 投了
+public partial class KifuParser
+{
+    private static readonly Dictionary<string, int> FileMap = new()
+    {
+        ["１"] = 1, ["２"] = 2, ["３"] = 3, ["４"] = 4, ["５"] = 5, ["６"] = 6, ["７"] = 7, ["８"] = 8, ["９"] = 9,
+        ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4, ["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8, ["9"] = 9,
+    };
+
+    private static readonly Dictionary<string, int> RankMap = new()
+    {
+        ["一"] = 1, ["二"] = 2, ["三"] = 3, ["四"] = 4,  ["五"] = 5,  ["六"] = 6, ["七"] = 7, ["八"] = 8, ["九"] = 9,
+    };
+
+    private static readonly Dictionary<string, string> PieceFromPieceStandMap = new()
+    {
+        ["歩"] = "P", ["香"] = "L", ["桂"] = "N", ["銀"] = "S", ["金"] = "G", ["飛"] = "R", ["角"] = "B",
+    };
+
+    [GeneratedRegex(@"(?<turn>[0-9]+)\s+(?<toFile>[\d])(?<toRank>[一二三四五六七八九])(?<piece>成?[歩香桂銀金王玉角飛馬竜龍と]{1})(?<promote>不?成)?(?<from>\([1-9]{2}\))?(?<put>打?)\s+\(\s?(?<byoyomi>[0-9]:[0-9]{2})/(?<timeControl>[0-9:]{2}:[0-9]{2}:[0-9]{2})\s?\)")]
+    public static partial Regex KifuMoveRegex();
+
+    [GeneratedRegex(@"(?<turn>[0-9]+)\s+(?<resign>\u6295\u4E86)")]
+    public static partial Regex KifuResignRegex();
+
+    public static KifuMoveRecord? TryGetMoveRecord(string text)
+    {
+        Match moveMatch = KifuMoveRegex().Match(text);
+        Match resignMatch = KifuResignRegex().Match(text);
+        if (moveMatch.Success)
+        {
+            string _toFile = moveMatch.Groups["toFile"].Value;
+            string _toRank = moveMatch.Groups["toRank"].Value;
+            string _piece = moveMatch.Groups["piece"].Value;
+            bool promote = moveMatch.Groups["promote"].Value.Length == 1;
+            string _from = moveMatch.Groups["from"].Value;  // expect like (46)
+            bool isPutFromPieceStand = moveMatch.Groups["put"].Value.Length == 1;
+            string byoyomi = moveMatch.Groups["byoyomi"].Value;
+            string timeControl = moveMatch.Groups["timeControl"].Value;
+            if (FileMap.TryGetValue(_toFile, out int toFile) && RankMap.TryGetValue(_toRank, out int toRank)
+            ) {
+                string piece = PieceFromPieceStandMap.GetValueOrDefault(_piece) ?? string.Empty;
+                if (isPutFromPieceStand && piece == string.Empty) return null;
+                int turn = int.Parse(moveMatch.Groups["turn"].Value);  // we know turn has number string.
+                piece = (turn % 2 == 1) ? piece : piece!.ToLower();
+
+                IPosition from = _from != string.Empty ? new Tile(file: int.Parse(_from[1].ToString()), rank: int.Parse(_from[2].ToString())) : new PieceStandPosition($"{piece}*");
+                Tile to = new(file: toFile, rank: toRank);
+                PositionAnalysisMove pam = new(From: from, To: to, Reverse: promote, Flip: false);
+                bool resigned = false;
+                KifuMoveRecord kmr = new(turn: turn, positionAnalysisMove: pam, resigned: resigned, byoyomi: byoyomi, timeControl: timeControl);
+                return kmr;
+            }
+        }
+        else if(resignMatch.Success)
+        {
+            int turn = int.Parse(resignMatch.Groups["turn"].Value);  // we know turn has number string.
+            KifuMoveRecord kmr = new(turn: turn, resigned: true);
+            return kmr;
+        }
+
+        return null;
+    }
+}
