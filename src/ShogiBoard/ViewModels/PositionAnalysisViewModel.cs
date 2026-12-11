@@ -25,6 +25,8 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private EngineSessionStore EngineSessionStore { get; set; }
 
     public ObservableCollection<CandidateMove> CandidateMoves { get; set; } = [];
+    public ObservableCollection<IGameRecord> BranchRecords { get; set; }
+    public ObservableCollection<IGameRecord> SelectedBranchRecords { get; set; } = [];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
     public partial bool IsFlipped { get; set; } = false;
@@ -61,6 +63,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         EngineSessionStore = engineSeessionStore;
         PlaybackViewModel.PropertyChanged += MonitorPlayBackButtonClicked;
+        BranchRecords = bcs.Records.GameRecordCurrent.BranchNext;
     }
 
     public void Dispose()
@@ -284,6 +287,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         {
             GameRecordStore.LinkNext(gr);
         }
+        BranchRecords = new(GameRecordStore.GameRecordCurrent.BranchNext);
 
         return gr;
     }
