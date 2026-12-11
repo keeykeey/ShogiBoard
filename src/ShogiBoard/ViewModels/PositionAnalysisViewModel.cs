@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
+using System.IO;
 
 namespace ShogiBoard.ViewModels;
 
@@ -217,6 +218,45 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     {
         PieceStandPosition psp = new(piece);
         MoveFrom = psp;
+    }
+
+    public void ReadKifu(string path)
+    {
+        string[] expectedExtensions = [".kifu", "kif"];
+        long maxFileSizeByte = 1024 * 100;  // this is enough size for a kifu
+
+        FileInfo fileInfo = new(path);
+        if (!fileInfo.Exists)
+        {
+            DialogService.ShowMessageAsync(title: "Error", message: "File was not found.", onCloseText: "ok", h: 120, w: 240);
+            return;
+        }
+
+        if (!expectedExtensions.Contains(fileInfo.Extension, StringComparer.OrdinalIgnoreCase))
+        {
+            DialogService.ShowMessageAsync(title: "Error", message: ".kifu or .kif file is expected.", onCloseText: "ok", h: 120, w: 240);
+            return;
+        }
+
+        if (fileInfo.Length == 0)
+        {
+            DialogService.ShowMessageAsync(title: "Error", message: "File is empty", onCloseText: "ok", h: 120, w: 240);
+            return;
+        }
+
+        if (fileInfo.Length > maxFileSizeByte)
+        {
+            DialogService.ShowMessageAsync(title: "Error", message: "File is too big for .kifu or .kif file.", onCloseText: "ok", h: 120, w: 240);
+            return;
+        }
+
+        GameRecordStore.Reset();
+        string kifuText = File.ReadAllText(path);;
+        foreach (GameRecord<PositionAnalysisMove> gr in KifuReader.Read(kifuText, PositionAnalysisService))
+        {
+            GameRecordStore.LinkNext(gr);
+        }
+        GameRecordStore.GameRecordCurrent = GameRecordStore.GameRecordHead;
     }
 
     private GameRecord<PositionAnalysisMove> PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string pieceToTake)
