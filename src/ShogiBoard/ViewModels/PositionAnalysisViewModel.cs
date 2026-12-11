@@ -276,7 +276,15 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             timeControlMinWhite: 0,
             timeControlSecWhite: 0);
 
-        GameRecordStore.LinkNext(gr);
+        if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecord<PositionAnalysisMove>)
+        {
+            GameRecordStore.BranchAddNew(gr);
+        }
+        else
+        {
+            GameRecordStore.LinkNext(gr);
+        }
+
         return gr;
     }
 
