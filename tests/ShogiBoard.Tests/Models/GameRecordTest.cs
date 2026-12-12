@@ -51,11 +51,9 @@ public class GameRecordTest
         GameRecord<Move> gr3 = new(m3, false);
 
         gr.LinkNext(gr2);
-        gr.SetBranchNext(gr3);
 
         Assert.Equal(gr2, gr.GetNext());
         Assert.Equal(gr, gr2.GetPrev());
-        Assert.Equal(gr3, gr.GetBranch(branchIndex: 0));
     }
 
     [Fact]
@@ -67,8 +65,6 @@ public class GameRecordTest
         GameRecord<Move> gr2 = new(m2, false);
         Assert.Throws<ArgumentException>(() => gr.GetBranch(-1));
         Assert.Throws<ArgumentException>(() => gr.GetBranch(1));
-        gr.SetBranchNext(gr2);
-        Assert.Throws<ArgumentException>(() => gr.GetBranch(2));
     }
 
     [Fact]

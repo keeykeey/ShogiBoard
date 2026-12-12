@@ -7,13 +7,13 @@
              x:DataType="vm:PositionAnalysisViewModel"
              x:Class="ShogiBoard.Views.Parts.BranchViewer">
 						<StackPanel>
-						<TextBlock Text="Branch Viewer"/>
+						<TextBlock Text="Branches"/>
             <TreeView ItemsSource="{Binding BranchRecords}"
-						  SelectedItems="{Binding SelectedBranchRecords}"
+						  SelectedItem="{Binding SelectedBranchRecord, Mode=TwoWay}"
               SelectionMode="Multiple">
 							<TreeView.ItemTemplate>
 								<TreeDataTemplate ItemsSource="{Binding BranchNext}">
-							    <TextBlock Text="Branch"/>
+							    <TextBlock Text="{Binding Tag}"/>
 								</TreeDataTemplate>
 							</TreeView.ItemTemplate>
             </TreeView>

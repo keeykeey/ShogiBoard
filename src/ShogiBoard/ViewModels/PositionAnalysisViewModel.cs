@@ -25,8 +25,42 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private EngineSessionStore EngineSessionStore { get; set; }
 
     public ObservableCollection<CandidateMove> CandidateMoves { get; set; } = [];
-    public ObservableCollection<IGameRecord> BranchRecords { get; set; }
-    public ObservableCollection<IGameRecord> SelectedBranchRecords { get; set; } = [];
+
+    [ObservableProperty]
+    public partial ObservableCollection<IGameRecord> BranchRecords { get; set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BranchRecords))]
+    private object? _selectedBranchRecord = null;
+    partial void OnSelectedBranchRecordChanged(object? value)
+    {
+        if (value is GameRecord<PositionAnalysisMove> gr)
+        {
+            IGameRecord runner = gr;
+            Stack<GameRecord<PositionAnalysisMove>> stack = new();
+
+            while (runner is GameRecord<PositionAnalysisMove> pam && pam.GetPrev() is IGameRecord prev)
+            {
+                stack.Push(pam);
+                if (prev == GameRecordStore.GameRecordCurrent) break;
+                runner = prev;
+            }
+
+            foreach(GameRecord<PositionAnalysisMove> pam in stack)
+            {
+                if (PositionAnalysisService.TryApplyBoardDataNext(pam.Move.MoveFrom, pam.Move.MoveTo, pam.Move.DoReverse, GameState))
+                {
+                    GameRecordStore.GameRecordCurrent = gr;
+                }
+                else
+                {
+                    Console.WriteLine("Unexpected operation TryApplyBoardDataNext failed");
+                    break;
+                }
+            }
+            MoveFrom = null;
+        }
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
     public partial bool IsFlipped { get; set; } = false;
@@ -62,15 +96,14 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         EngineSessionStore = engineSeessionStore;
-        PlaybackViewModel.PropertyChanged += MonitorPlayBackButtonClicked;
-        BranchRecords = bcs.Records.GameRecordCurrent.BranchNext;
+        GameRecordStore.PropertyChanged += MonitorCurrentGameRecordChanged;
     }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        PlaybackViewModel.PropertyChanged -= MonitorPlayBackButtonClicked;
+        GameRecordStore.PropertyChanged -= MonitorCurrentGameRecordChanged;
         CancelAnalysis();
     }
 
@@ -262,14 +295,22 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         GameRecordStore.GameRecordCurrent = GameRecordStore.GameRecordHead;
     }
 
-    private GameRecord<PositionAnalysisMove> PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string pieceToTake)
+    private GameRecord<PositionAnalysisMove> PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string movingPiece, string pieceToTake)
     {
         // Score and Resigned of this record are filled in later by RequestAnalysisAsync.
         bool afterResigned = GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> current && current.Resigned;
 
+        bool putFromPieceStand = positionAnalysisMove.MoveFrom is PieceStandPosition;
+        string tag = string.Empty;
+        if (positionAnalysisMove.MoveTo is Tile t)
+        {
+            tag = KifuHelper.ToKifuString(t.Files, t.Ranks, movingPiece, positionAnalysisMove.DoReverse, putFromPieceStand);
+        }
+
         GameRecord<PositionAnalysisMove> gr = new(
             move: positionAnalysisMove,
             resigned: afterResigned,
+            tag: tag,
             pieceTaked: pieceToTake,
             score: null,
             byoyomiBlack: 0,
@@ -279,15 +320,26 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             timeControlMinWhite: 0,
             timeControlSecWhite: 0);
 
-        if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecord<PositionAnalysisMove>)
+        if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecord<PositionAnalysisMove> next)
         {
-            GameRecordStore.BranchAddNew(gr);
+            if (gr.Tag == next.Tag)
+            {
+                GameRecordStore.GameRecordCurrent = next;
+            }
+            else if (GameRecordStore.GameRecordCurrent.BranchNext.Select(b => b.Tag).Contains(gr.Tag))
+            {
+                IGameRecord nextBranch = GameRecordStore.GameRecordCurrent.BranchNext.First(b => b.Tag == gr.Tag);
+                GameRecordStore.GameRecordCurrent = nextBranch;
+            }
+            else
+            {
+                GameRecordStore.BranchAddNew(gr);
+            }
         }
         else
         {
             GameRecordStore.LinkNext(gr);
         }
-        BranchRecords = new(GameRecordStore.GameRecordCurrent.BranchNext);
 
         return gr;
     }
@@ -295,12 +347,16 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private Task NextGameState(IPosition from, IPosition to, bool reverse, bool flip)
     {
         var move = new PositionAnalysisMove(from, to, reverse, flip);
+        string movingPiece = from is Tile fromTile
+            ? GameState.Board.Get(rank: fromTile.Ranks, file: fromTile.Files)
+            : from is PieceStandPosition psp
+                ? psp.PieceChar
+                : string.Empty;
         string pieceToTakeOrEmpty = to is Tile toTile ? GameState.Board.Get(rank: toTile.Ranks, file: toTile.Files) : string.Empty;
         if (PositionAnalysisService.TryApplyBoardDataNext(move.MoveFrom, move.MoveTo, move.DoReverse, GameState))
         {
             // Record the move first so that the board always advances, then analyze it in the background.
-            GameRecord<PositionAnalysisMove> record = PositionAnalysisRecordSetNext(move, pieceToTakeOrEmpty);
-            _ = RequestAnalysisAsync(record);
+            _ = PositionAnalysisRecordSetNext(move, movingPiece, pieceToTakeOrEmpty);
         }
         return Task.CompletedTask;
     }
@@ -415,11 +471,11 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         }
     }
 
-
-    private async void MonitorPlayBackButtonClicked(object? sender, PropertyChangedEventArgs e)
+    private async void MonitorCurrentGameRecordChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PlaybackViewModel.ClickedToggle))
+        if (e.PropertyName == nameof(GameRecordStore.GameRecordCurrent))
         {
+            BranchRecords = GameRecordStore.GameRecordCurrent.BranchNext;
             await RequestAnalysisAsync(GameRecordStore.GameRecordCurrent as GameRecord<PositionAnalysisMove>);
         }
     }

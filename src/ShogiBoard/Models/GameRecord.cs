@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.Models;
@@ -10,9 +11,8 @@ public interface IGameRecord
     IGameRecord? GetNext();
     void SetPrev(IGameRecord prev);
     void LinkNext(IGameRecord next);
-    IGameRecord? GetBranch(int branchIndex);
-    void SetBranchNext(IGameRecord next);
     ObservableCollection<IGameRecord> BranchNext { get; set; }
+    string Tag { get; set; }
 }
 
 public class GameRecordHead : IGameRecord
@@ -20,6 +20,7 @@ public class GameRecordHead : IGameRecord
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
     public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];
+    public string Tag { get; set; } = string.Empty;
 
     public IGameRecord? GetPrev() => Prev;
     public IGameRecord? GetNext() => Next;
@@ -31,19 +32,6 @@ public class GameRecordHead : IGameRecord
         next.SetPrev(this);
         Next = next;
     }
-
-    public IGameRecord? GetBranch(int branchIndex)
-    {
-        if (branchIndex < 0 || branchIndex >= BranchNext.Count) throw new System.ArgumentException($"Index out of range ({branchIndex})");
-
-        return BranchNext[branchIndex];
-    }
-
-    public void SetBranchNext(IGameRecord next)
-    {
-        next.SetPrev(this);
-        BranchNext.Add(next);
-    }
 }
 
 public class GameRecordTail : IGameRecord
@@ -51,6 +39,7 @@ public class GameRecordTail : IGameRecord
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
     public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];
+    public string Tag { get; set; } = string.Empty;
 
     public IGameRecord? GetPrev() => Prev;
     public IGameRecord? GetNext() => Next;
@@ -61,15 +50,12 @@ public class GameRecordTail : IGameRecord
     }
 
     public void LinkNext(IGameRecord next) { /** void */ }
-
-    public IGameRecord? GetBranch(int branchIndex) { return null; }
-
-    public void SetBranchNext(IGameRecord next) { /** void */ }
 }
 
 public class GameRecord<MoveType>(
     MoveType move,
     bool resigned,
+    string tag = "",
     string pieceTaked = "",
     int? score = null,
     int? byoyomiBlack = null,
@@ -92,6 +78,7 @@ public class GameRecord<MoveType>(
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
     public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];
+    public string Tag { get; set; } = tag;
 
     public IGameRecord? GetNext() => Next;
     public void LinkNext(IGameRecord next)
@@ -111,12 +98,6 @@ public class GameRecord<MoveType>(
         if (branchIndex < 0 || branchIndex >= BranchNext.Count) throw new System.ArgumentException($"Index out of range ({branchIndex})");
 
         return BranchNext[branchIndex];
-    }
-
-    public void SetBranchNext(IGameRecord next)
-    {
-        next.SetPrev(this);
-        BranchNext.Add(next);
     }
 }
 
@@ -147,9 +128,21 @@ public partial class GameRecordStore<MoveType>: ObservableObject
 
     public void BranchAddNew(GameRecord<MoveType> gr)
     {
+        if (GameRecordCurrent.GetNext() is IGameRecord next && gr.Tag == next.Tag)
+        {
+            System.Console.WriteLine($"same to Current tag: {gr.Tag}");
+            return;
+        }
+        if (GameRecordCurrent.BranchNext.Select(b => b.Tag).Contains(gr.Tag))
+        {
+            System.Console.WriteLine($"Contains same tag: {gr.Tag}");
+            return;
+        }
+
         GameRecordTail tail = new();
         gr.LinkNext(tail);
-        GameRecordCurrent.SetBranchNext(gr);
+        gr.SetPrev(GameRecordCurrent);
+        GameRecordCurrent.BranchNext.Add(gr);
         GameRecordCurrent = gr;
     }
 

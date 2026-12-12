@@ -128,3 +128,76 @@ public partial class KifuParser
         return null;
     }
 }
+
+public class KifuHelper
+{
+    private static readonly Dictionary<int, string> FileMap = new()
+    {
+        [1] = "１",
+        [2] = "２",
+        [3] = "３",
+        [4] = "４",
+        [5] = "５",
+        [6] = "６",
+        [7] = "７",
+        [8] = "８",
+        [9] = "９",
+    };
+
+    private static readonly Dictionary<int, string> RankMap = new()
+    {
+        [1] = "一",
+        [2] = "二",
+        [3] = "三",
+        [4] = "四",
+        [5] = "五",
+        [6] = "六",
+        [7] = "七",
+        [8] = "八",
+        [9] = "九",
+    };
+
+    private static readonly Dictionary<string, string> PieceMap = new()
+    {
+        ["p"] = "歩",
+        ["P"] = "歩",
+        ["l"] = "香",
+        ["L"] = "香",
+        ["n"] = "桂",
+        ["N"] = "桂",
+        ["s"] = "銀",
+        ["S"] = "銀",
+        ["g"] = "金",
+        ["G"] = "金",
+        ["k"] = "玉",
+        ["K"] = "王",
+        ["r"] = "飛",
+        ["R"] = "飛",
+        ["b"] = "角",
+        ["B"] = "角",
+    };
+
+    public static string ToKifuString(int file, int rank, string piece, bool doPromote, bool putFromPieceStand)
+    {
+        if (!FileMap.TryGetValue(file, out string? f))
+        {
+            throw new ArgumentException($"Got unexpected file: {file}");
+        }
+        if (!RankMap.TryGetValue(rank, out string? r))
+        {
+            throw new ArgumentException($"Got unexpected rank: {rank}");
+        }
+        if (!PieceMap.TryGetValue(piece, out string? p))
+        {
+            throw new ArgumentException($"Got unexpected piece: {piece}");
+        }
+        if (doPromote && putFromPieceStand)
+        {
+            throw new ArgumentException("Both of doPromote and putFromPieceStand is true");
+        }
+        string turn = char.IsUpper(piece[0]) ? "▲" : "△";
+        string promote = doPromote ? "成" : string.Empty;
+        string put = putFromPieceStand ? "打" : string.Empty;
+        return $"{turn}{f}{r}{p}{promote}{put}";
+    }
+}
