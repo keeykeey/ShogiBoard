@@ -16,13 +16,13 @@
             <StackPanel>
               <Grid ColumnDefinitions="92,48,*" RowDefinitions="*">
                 <Border BorderBrush="Gray" BorderThickness="1,1,0,1" Padding="4" Grid.Column="0" Grid.Row="0">
-                  <TextBlock FontSize="12" Text="Candidate"/>
+                  <TextBlock FontSize="14" Text="Candidate"/>
                 </Border>
                 <Border BorderBrush="Gray" BorderThickness="1,1,0,1" Padding="4" Grid.Column="1" Grid.Row="0">
                   <TextBlock FontSize="12" Text="Score"/>
                 </Border>
                 <Border BorderBrush="Gray" BorderThickness="1,1,1,1" Padding="4" Grid.Column="2" Grid.Row="0">
-                  <TextBlock FontSize="12" Text="Subsequence"/>
+                  <TextBlock FontSize="14" Text="Subsequence"/>
                 </Border>
               </Grid>
 
@@ -33,10 +33,10 @@
                     <DataTemplate x:DataType="m:CandidateMove">
                       <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="Gray" BorderThickness="0,0,1,1" Padding="4" Width="92">
-                          <TextBlock FontSize="12" Text="{Binding Converter={StaticResource CandidateConverter}}"/>
+                          <TextBlock FontSize="14" Text="{Binding Converter={StaticResource CandidateConverter}}"/>
                         </Border>
                         <Border BorderBrush="Gray" BorderThickness="0,0,1,1" Padding="4" Width="48">
-                          <TextBlock FontSize="12" Text="{Binding Converter={StaticResource ScoreConverter}}"/>
+                          <TextBlock FontSize="14" Text="{Binding Converter={StaticResource ScoreConverter}}"/>
                         </Border>
                       </StackPanel>
                     </DataTemplate>
@@ -47,7 +47,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="m:CandidateMove">
                         <Border BorderBrush="Gray" BorderThickness="0,0,1,1" Padding="4">
-                          <TextBlock FontSize="12" Text="{Binding Converter={StaticResource SubsequentConverter}}"/>
+                          <TextBlock FontSize="14" Text="{Binding Converter={StaticResource SubsequentConverter}}"/>
                         </Border>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

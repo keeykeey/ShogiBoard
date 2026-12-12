@@ -51,11 +51,9 @@ public class GameRecordTest
         GameRecord<Move> gr3 = new(m3, false);
 
         gr.LinkNext(gr2);
-        gr.SetBranchNext(gr3);
 
         Assert.Equal(gr2, gr.GetNext());
         Assert.Equal(gr, gr2.GetPrev());
-        Assert.Equal(gr3, gr.GetBranchNext(branchIndex: 0));
     }
 
     [Fact]
@@ -65,10 +63,8 @@ public class GameRecordTest
         Move m2 = new("5a5b", false);
         GameRecord<Move> gr = new(m, false);
         GameRecord<Move> gr2 = new(m2, false);
-        Assert.Throws<ArgumentException>(() => gr.GetBranchNext(-1));
-        Assert.Throws<ArgumentException>(() => gr.GetBranchNext(1));
-        gr.SetBranchNext(gr2);
-        Assert.Throws<ArgumentException>(() => gr.GetBranchNext(2));
+        Assert.Throws<ArgumentException>(() => gr.GetBranch(-1));
+        Assert.Throws<ArgumentException>(() => gr.GetBranch(1));
     }
 
     [Fact]
@@ -122,5 +118,31 @@ public class GameRecordTest
         store.Reset();
 
         Assert.Equal("", string.Join(" ", store.Moves()));
+    }
+
+    [Fact]
+    public void GameRecordStore_BranchAddNew_Test()
+    {
+        Move m = new("5i5h", true);
+        Move m2 = new("5a5b", false);
+        Move m3 = new("P*5e", true);
+        Move m4 = new("2d2c+", false);
+        GameRecordStore<Move> store = new();
+        GameRecord<Move> gr = new(m, false);
+        GameRecord<Move> gr2 = new(m2, false);
+        GameRecord<Move> gr3 = new(m3, false);
+        store.LinkNext(gr);
+        store.LinkNext(gr2);
+        store.LinkNext(gr3);
+
+        store.GameRecordCurrent = gr2;
+        GameRecord<Move> gr4 = new(m4, false);
+        store.BranchAddNew(gr4);
+
+        Assert.Equal(gr4, store.GameRecordCurrent);
+        Assert.IsType<GameRecordTail>(store.GameRecordCurrent.GetNext());
+        Assert.Equal(gr2, store.GameRecordCurrent.GetPrev());
+        Assert.Equal(gr3, store.GameRecordCurrent.GetPrev()!.GetNext());
+        Assert.Equal(gr, store.GameRecordCurrent.GetPrev()!.GetPrev());
     }
 }

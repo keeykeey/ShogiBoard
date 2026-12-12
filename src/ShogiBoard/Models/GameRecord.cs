@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.Models;
@@ -9,12 +11,16 @@ public interface IGameRecord
     IGameRecord? GetNext();
     void SetPrev(IGameRecord prev);
     void LinkNext(IGameRecord next);
+    ObservableCollection<IGameRecord> BranchNext { get; set; }
+    string Tag { get; set; }
 }
 
 public class GameRecordHead : IGameRecord
 {
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
+    public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];
+    public string Tag { get; set; } = string.Empty;
 
     public IGameRecord? GetPrev() => Prev;
     public IGameRecord? GetNext() => Next;
@@ -32,6 +38,8 @@ public class GameRecordTail : IGameRecord
 {
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
+    public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];
+    public string Tag { get; set; } = string.Empty;
 
     public IGameRecord? GetPrev() => Prev;
     public IGameRecord? GetNext() => Next;
@@ -41,12 +49,13 @@ public class GameRecordTail : IGameRecord
         Prev = prev;
     }
 
-    public void LinkNext(IGameRecord next) { /** void */}
+    public void LinkNext(IGameRecord next) { /** void */ }
 }
 
 public class GameRecord<MoveType>(
     MoveType move,
     bool resigned,
+    string tag = "",
     string pieceTaked = "",
     int? score = null,
     int? byoyomiBlack = null,
@@ -68,7 +77,8 @@ public class GameRecord<MoveType>(
     public int? TimeControlSecWhite { get; } = timeControlSecWhite;
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
-    private List<GameRecord<MoveType>> BranchNext { get; set; } = [];
+    public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];
+    public string Tag { get; set; } = tag;
 
     public IGameRecord? GetNext() => Next;
     public void LinkNext(IGameRecord next)
@@ -83,17 +93,11 @@ public class GameRecord<MoveType>(
         Prev = prev;
     }
 
-    public GameRecord<MoveType>? GetBranchNext(int branchIndex)
+    public IGameRecord? GetBranch(int branchIndex)
     {
         if (branchIndex < 0 || branchIndex >= BranchNext.Count) throw new System.ArgumentException($"Index out of range ({branchIndex})");
 
         return BranchNext[branchIndex];
-    }
-
-    public void SetBranchNext(GameRecord<MoveType> next)
-    {
-        next.Prev = this;
-        BranchNext.Add(next);
     }
 }
 
@@ -119,6 +123,26 @@ public partial class GameRecordStore<MoveType>: ObservableObject
     {
         gr.LinkNext(GameRecordTail);
         GameRecordCurrent.LinkNext(gr);
+        GameRecordCurrent = gr;
+    }
+
+    public void BranchAddNew(GameRecord<MoveType> gr)
+    {
+        if (GameRecordCurrent.GetNext() is IGameRecord next && gr.Tag == next.Tag)
+        {
+            System.Console.WriteLine($"same to Current tag: {gr.Tag}");
+            return;
+        }
+        if (GameRecordCurrent.BranchNext.Select(b => b.Tag).Contains(gr.Tag))
+        {
+            System.Console.WriteLine($"Contains same tag: {gr.Tag}");
+            return;
+        }
+
+        GameRecordTail tail = new();
+        gr.LinkNext(tail);
+        gr.SetPrev(GameRecordCurrent);
+        GameRecordCurrent.BranchNext.Add(gr);
         GameRecordCurrent = gr;
     }
 

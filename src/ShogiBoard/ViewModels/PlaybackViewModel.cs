@@ -13,27 +13,22 @@ public abstract partial class PlaybackViewModelBase : ViewModelBase
 
     protected abstract bool StepNext();
 
-    [ObservableProperty]
-    public partial bool ClickedToggle { get; set; } = false;
+    [RelayCommand]
+    private void OnPlayBackPrev() { StepPrev(); }
 
     [RelayCommand]
-    private void OnPlayBackPrev() { StepPrev(); ClickedToggle = !ClickedToggle; }
-
-    [RelayCommand]
-    private void OnPlayBackNext() { StepNext(); ClickedToggle = !ClickedToggle; }
+    private void OnPlayBackNext() { StepNext(); }
 
     [RelayCommand]
     private void OnPlayBackStart()
     {
         for (int i = 0; i < SafeGuard && StepPrev(); i++) { }
-        ClickedToggle = !ClickedToggle;
     }
 
     [RelayCommand]
     private void OnPlayBackLast()
     {
         for (int i = 0; i < SafeGuard && StepNext(); i++) { }
-        ClickedToggle = !ClickedToggle;
     }
 }
 
