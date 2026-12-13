@@ -159,22 +159,20 @@ public class KifuHelper
 
     private static readonly Dictionary<string, string> PieceMap = new()
     {
-        ["p"] = "歩",
-        ["P"] = "歩",
-        ["l"] = "香",
-        ["L"] = "香",
-        ["n"] = "桂",
-        ["N"] = "桂",
-        ["s"] = "銀",
-        ["S"] = "銀",
-        ["g"] = "金",
-        ["G"] = "金",
-        ["k"] = "玉",
-        ["K"] = "王",
-        ["r"] = "飛",
-        ["R"] = "飛",
-        ["b"] = "角",
-        ["B"] = "角",
+        ["p"] = "歩", ["P"] = "歩",
+        ["l"] = "香", ["L"] = "香",
+        ["n"] = "桂", ["N"] = "桂",
+        ["s"] = "銀", ["S"] = "銀",
+        ["g"] = "金", ["G"] = "金",
+        ["k"] = "玉", ["K"] = "王",
+        ["r"] = "飛", ["R"] = "飛",
+        ["b"] = "角", ["B"] = "角",
+        ["+p"] = "と", ["+P"] = "と",
+        ["+l"] = "成香", ["+L"] = "成香",
+        ["+n"] = "成桂", ["+N"] = "成桂",
+        ["+s"] = "成銀", ["+S"] = "成銀",
+        ["+r"] = "龍", ["+R"] = "龍",
+        ["+b"] = "馬", ["+B"] = "馬",
     };
 
     public static string ToKifuString(int file, int rank, string piece, bool doPromote, bool putFromPieceStand)

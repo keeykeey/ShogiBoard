@@ -7,10 +7,18 @@
              x:DataType="vm:PositionAnalysisViewModel"
              x:Class="ShogiBoard.Views.Parts.PositionAnalysisOperation">
             <WrapPanel>
-                <Button Command="{Binding StartPositionAnalysisCommand}">Start Analyze</Button>
-                <Button Command="{Binding StopPositionAnalysisCommand}">Stop Analyze</Button>
-                <Button Command="{Binding FlipBoardCommand}">Flip</Button>
-                <Button Command="{Binding InitializeBoardCommand}">Init</Button>
-                <Button Click="ReadKifu">Kifu</Button>
+              <Button Command="{Binding StartPositionAnalysisCommand}">Start Analyze</Button>
+              <Button Command="{Binding StopPositionAnalysisCommand}">Stop Analyze</Button>
+              <Button Command="{Binding FlipBoardCommand}">Flip</Button>
+              <Button Command="{Binding InitializeBoardCommand}">Init</Button>
+              <Button Content="Kifu">
+                <Button.Flyout>
+                    <MenuFlyout>
+                      <MenuItem Click="ReadKifuFile" Header=".kifu(.kif) file"/>
+                      <MenuItem Header="-"/>
+                      <MenuItem Click="ReadKifuFromClipBoard" Header="Copy from clip-board"/>
+                    </MenuFlyout>
+                </Button.Flyout>
+              </Button>
             </WrapPanel>
 </UserControl>

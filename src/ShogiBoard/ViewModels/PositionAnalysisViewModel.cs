@@ -72,6 +72,9 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     public GameTime TopGameTime => new(0, 0, 0);
     public GameTime BottomGameTime => new(0, 0, 0);
 
+    [ObservableProperty]
+    private string _kifuText = string.Empty;
+
     private IPosition? MoveFrom { get; set; } = null;
     private bool _disposed = false;
 
@@ -256,7 +259,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         MoveFrom = psp;
     }
 
-    public void ReadKifu(string path)
+    public void ReadKifuFile(string path)
     {
         string[] expectedExtensions = [".kifu", "kif"];
         long maxFileSizeByte = 1024 * 100;  // this is enough size for a kifu
@@ -293,6 +296,17 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             GameRecordStore.LinkNext(gr);
         }
         GameRecordStore.GameRecordCurrent = GameRecordStore.GameRecordHead;
+        DialogService.ShowMessageAsync(title: "Done", message: "Done", onCloseText: "ok", h: 120, w: 240);
+    }
+
+    public void ReadKifuText(string kifuText)
+    {
+        foreach (GameRecord<PositionAnalysisMove> gr in KifuReader.Read(kifuText, PositionAnalysisService))
+        {
+            GameRecordStore.LinkNext(gr);
+        }
+        GameRecordStore.GameRecordCurrent = GameRecordStore.GameRecordHead;
+        DialogService.ShowMessageAsync(title: "Done", message: "Done", onCloseText: "ok", h: 120, w: 240);
     }
 
     private GameRecord<PositionAnalysisMove> PositionAnalysisRecordSetNext(PositionAnalysisMove positionAnalysisMove, string movingPiece, string pieceToTake)
