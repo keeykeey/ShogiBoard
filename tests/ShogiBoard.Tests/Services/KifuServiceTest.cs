@@ -321,3 +321,70 @@ public class KifuParserTest
         }
     }
 }
+
+public class KifuExporterTest
+{
+    [Fact]
+    public void KifuExporter_ToKifuText_Hirate_Positive()
+    {
+        Move m = new("7g7f", true);
+        Move m2 = new("3c3d", false);
+        Move m3 = new("8h2b+", true);
+        Move m4 = new("3a2b", false);
+        Move m5 = new("B*5e", true);
+        Move m6 = new("B*3c", false);
+        Move m7 = new("5e3c+", true);
+        List<Move> moves = [m, m2, m3, m4, m5, m6, m7];
+
+        GameService service = new();
+        GameState state = new(true, true, true);
+        service.SetBoardData(state, "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL");
+        service.InitPieceStand(state);
+        string result = KifuExporter.MoveToKifuFoamat(moves, state);
+        List<string> expects = [
+            "1 ７六歩(77)   ( 0:00/00:00:00)",
+            "2 ３四歩(33)   ( 0:00/00:00:00)",
+            "3 ２二角成(88)   ( 0:00/00:00:00)",
+            "4 ２二銀(31)   ( 0:00/00:00:00)",
+            "5 ５五角打   ( 0:00/00:00:00)",
+            "6 ３三角打   ( 0:00/00:00:00)",
+            "7 ３三角成(55)   ( 0:00/00:00:00)",
+        ];
+        string expect = string.Join("\n", expects);
+        Assert.Equal(expect, result);
+    }
+
+    [Fact]
+    public void KifuExporter_ToKifuText_Nimaiochi_Positive()
+    {
+        Move m = new("7g7f", true);
+        Move m2 = new("3a2b", false);
+        Move m3 = new("2g2f", true);
+        Move m4 = new("4a3b", false);
+        Move m5 = new("2f2e", true);
+        Move m6 = new("3c3d", false);
+        Move m7 = new("8h2b+", true);
+        Move m8 = new("3b2b", false);
+        Move m9 = new("B*5e", true);
+        List<Move> moves = [m, m2, m3, m4, m5, m6, m7, m8, m9];
+
+        GameService service = new();
+        GameState state = new(true, true, true);
+        service.SetBoardData(state, "lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL");
+        service.InitPieceStand(state);
+        string result = KifuExporter.MoveToKifuFoamat(moves, state);
+        List<string> expects = [
+            "1 ７六歩(77)   ( 0:00/00:00:00)",
+            "2 ２二銀(31)   ( 0:00/00:00:00)",
+            "3 ２六歩(27)   ( 0:00/00:00:00)",
+            "4 ３二金(41)   ( 0:00/00:00:00)",
+            "5 ２五歩(26)   ( 0:00/00:00:00)",
+            "6 ３四歩(33)   ( 0:00/00:00:00)",
+            "7 ２二角成(88)   ( 0:00/00:00:00)",
+            "8 ２二金(32)   ( 0:00/00:00:00)",
+            "9 ５五角打   ( 0:00/00:00:00)",
+        ];
+        string expect = string.Join("\n", expects);
+        Assert.Equal(expect, result);
+    }
+}

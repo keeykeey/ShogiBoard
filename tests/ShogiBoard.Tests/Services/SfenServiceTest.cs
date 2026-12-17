@@ -3,7 +3,7 @@ using ShogiBoard.Models;
 
 namespace ShogiBoard.Tests.Services;
 
-public class EngineCommunicationServiceTest
+public class SfenServiceTest
 {
     [Theory]
     [InlineData(
@@ -16,12 +16,11 @@ public class EngineCommunicationServiceTest
         "position lnsgkgsnl/1+r5+b1/ppppppppp/9/9/9/PPPPPPPPP/1+B5+R1/LNSGKGSNL w - 100")]
     public void CreateSfenFromGameStateTest_Positive(string position, bool turnIsBlack, int turnCount, string expect)
     {
-        EngineCommunicationService service = new();
         GameState gs = new(blackCanMovePiece: turnIsBlack);
         PositionAnalysisService pas = new();
         pas.SetBoardData(gs, position);
 
-        string result = service.CreateSfen(gameState: gs, moves: null, turnCount: turnCount);
+        string result = SfenService.CreateSfen(gameState: gs, moves: null, turnCount: turnCount);
 
         Assert.Equal(expect, result);
     }
@@ -30,7 +29,6 @@ public class EngineCommunicationServiceTest
     public void CreateSfenFromGameStateTest_WithPieceStand_Positive()
     {
         string position = "9/9/9/9/9/9/9/9/9";
-        EngineCommunicationService service = new();
         GameState gs = new(blackCanMovePiece: true);
         gs.BlackPieceStand.Add("P");
         gs.BlackPieceStand.Add("P");
@@ -40,7 +38,7 @@ public class EngineCommunicationServiceTest
         PositionAnalysisService pas = new();
         pas.SetBoardData(gs, position);
 
-        string result = service.CreateSfen(gameState: gs, moves: null, turnCount: 1);
+        string result = SfenService.CreateSfen(gameState: gs, moves: null, turnCount: 1);
         string expect = "position 9/9/9/9/9/9/9/9/9 b 2PSlk - 1";
 
         Assert.Equal(expect, result);
@@ -50,13 +48,12 @@ public class EngineCommunicationServiceTest
     public void CreateSfenFromGameStateTest_WithMoves_Positive()
     {
         string position = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL";
-        EngineCommunicationService service = new();
         GameState gs = new(blackCanMovePiece: true);
         IEnumerable<Move> moves = [new("1i1h", true), new("9a9b", false)];
         PositionAnalysisService pas = new();
         pas.SetBoardData(gs, position);
 
-        string result = service.CreateSfen(gameState: gs, moves: moves, turnCount: 2);
+        string result = SfenService.CreateSfen(gameState: gs, moves: moves, turnCount: 2);
         string expect = "position lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 2 moves 1i1h 9a9b";
 
         Assert.Equal(expect, result);
@@ -79,7 +76,7 @@ public class EngineCommunicationServiceTest
         PositionAnalysisService pas = new();
         pas.SetBoardData(gs, position);
 
-        string result = service.CreateSfen(gameState: gs, moves: moves, turnCount: 2);
+        string result = SfenService.CreateSfen(gameState: gs, moves: moves, turnCount: 2);
         string expect = "position lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b 2GPb3p - 2 moves 1i1h 9a9b";
 
         Assert.Equal(expect, result);

@@ -250,7 +250,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         try
         {
             IEnumerable<Move> moves = GameRecordStore.Moves();
-            string sfen = EngineCommunicator.CreateSfen(moves);
+            string sfen = SfenService.CreateSfen(moves);
             string bestMoveResponse = await EngineCommunicator.SendSfen(
                 EngineSessionStore,
                 sfen,

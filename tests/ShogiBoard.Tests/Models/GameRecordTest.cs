@@ -136,7 +136,7 @@ public class GameRecordTest
         store.LinkNext(gr3);
 
         store.GameRecordCurrent = gr2;
-        GameRecord<Move> gr4 = new(m4, false);
+        GameRecord<Move> gr4 = new(m4, false, tag: "foo");
         store.BranchAddNew(gr4);
 
         Assert.Equal(gr4, store.GameRecordCurrent);
