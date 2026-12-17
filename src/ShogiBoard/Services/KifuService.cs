@@ -175,15 +175,21 @@ public class KifuHelper
         ["+b"] = "馬", ["+B"] = "馬",
     };
 
-    public static string ToKifuString(int file, int rank, string piece, bool doPromote, bool putFromPieceStand)
+    // public static string ToKifuString(int toFile, int toRank, string piece, bool doPromote, bool putFromPieceStand)
+    public static string ToKifuString(IPosition from, Tile to, string piece, bool doPromote, bool putFromPieceStand)
     {
-        if (!FileMap.TryGetValue(file, out string? f))
+        string moveFrom = string.Empty;
+        if (from is Tile fromTile)
         {
-            throw new ArgumentException($"Got unexpected file: {file}");
+            moveFrom = $"({fromTile.Files}{fromTile.Ranks})";
         }
-        if (!RankMap.TryGetValue(rank, out string? r))
+        if (!FileMap.TryGetValue(to.Files, out string? file))
         {
-            throw new ArgumentException($"Got unexpected rank: {rank}");
+            throw new ArgumentException($"Got unexpected file: {to.Files}");
+        }
+        if (!RankMap.TryGetValue(to.Ranks, out string? rank))
+        {
+            throw new ArgumentException($"Got unexpected rank: {to.Ranks}");
         }
         if (!PieceMap.TryGetValue(piece, out string? p))
         {
@@ -193,9 +199,65 @@ public class KifuHelper
         {
             throw new ArgumentException("Both of doPromote and putFromPieceStand is true");
         }
-        string turn = char.IsUpper(piece[0]) ? "▲" : "△";
         string promote = doPromote ? "成" : string.Empty;
         string put = putFromPieceStand ? "打" : string.Empty;
-        return $"{turn}{f}{r}{p}{promote}{put}";
+        return $"{file}{rank}{p}{promote}{moveFrom}{put}";
+    }
+}
+
+public class KifuExporter
+{
+    public static string MoveToKifuFoamat(IEnumerable<Move> moves, GameState state)
+    {
+        int turn = 0;
+        List<string>kifuList = [];
+        GameService service = new();
+        foreach (Move m in moves)
+        {
+            turn += 1;
+            IPosition from = m.MoveFrom;
+            Tile to = m.MoveTo;
+            string movingPiece = from is Tile tfrom
+                ? state.Board.Get(rank: tfrom.Ranks, file: tfrom.Files)
+                : from is PieceStandPosition psp ? psp.PieceChar : string.Empty;
+            if (movingPiece == string.Empty) throw new Exception("Got empty moving piece. Game record might be broken");
+
+            service.BoardDataNext(m.MoveFrom, m.MoveTo, m.DoPromote, state);
+            string movementText = KifuHelper.ToKifuString(from: from, to: to, piece: movingPiece, doPromote: m.DoPromote, putFromPieceStand: from is PieceStandPosition);
+            kifuList.Add($"{turn} {movementText}   ( 0:00/00:00:00)");
+
+        }
+        return string.Join("\n", kifuList);
+    }
+
+    public static string CreateHirateKifuFormatText(GameRecordHead head, GameState state)
+    {
+        IGameRecord? runner = head.GetNext();
+        List<Move> kifuList = [];
+
+        bool resigned = false;
+        while (runner is GameRecord<Move> record)
+        {
+            if (record.Resigned)
+            {
+                resigned = true;
+                break;
+            }
+            kifuList.Add(record.Move);
+            runner = runner.GetNext();
+        }
+
+        string body = MoveToKifuFoamat(kifuList, state);
+        if (resigned)
+        {
+            int turn = kifuList.Count + 1;
+            body = $"{body}\n{turn} 投了";
+        }
+
+        string header = "手合割：平手\n初期局面：通常\n手数----指手---------消費時間--";
+
+        string kifu = $"{header}\n{body}";
+
+        return kifu;
     }
 }

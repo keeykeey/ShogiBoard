@@ -11,5 +11,6 @@
                 <Button Command="{Binding GameEndCommand}">End Game</Button>
                 <Button Command="{Binding InitializeBoardCommand}">Init Board</Button>
                 <Button Command="{Binding FlipBoardCommand}">Flip Board</Button>
+                <Button Click="SaveKifuFile">Export Kifu</Button>
             </WrapPanel>
 </UserControl>

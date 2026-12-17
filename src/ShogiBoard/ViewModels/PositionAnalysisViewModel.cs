@@ -261,7 +261,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
 
     public void ReadKifuFile(string path)
     {
-        string[] expectedExtensions = [".kifu", "kif"];
+        string[] expectedExtensions = [".kifu", ".kif"];
         long maxFileSizeByte = 1024 * 100;  // this is enough size for a kifu
 
         FileInfo fileInfo = new(path);
@@ -318,7 +318,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         string tag = string.Empty;
         if (positionAnalysisMove.MoveTo is Tile t)
         {
-            tag = KifuHelper.ToKifuString(t.Files, t.Ranks, movingPiece, positionAnalysisMove.DoReverse, putFromPieceStand);
+            tag = KifuHelper.ToKifuString(from: positionAnalysisMove.MoveFrom, to: t, piece: movingPiece, doPromote: positionAnalysisMove.DoReverse, putFromPieceStand: putFromPieceStand);
         }
 
         GameRecord<PositionAnalysisMove> gr = new(
@@ -431,7 +431,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         if (!gameState.InAGame) return (null, [], false);
         if (target is { Resigned: true }) return (null, [], true);
 
-        string sfen = EngineCommunicator.CreateSfen(gameState: gameState, turnCount: EngineSessionStore.MultiPV);
+        string sfen = SfenService.CreateSfen(gameState: gameState, turnCount: EngineSessionStore.MultiPV);
         string bestMoveResponse = await EngineCommunicator.SendSfen(
             EngineSessionStore,
             sfen,
