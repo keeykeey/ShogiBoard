@@ -113,6 +113,14 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         GameRecordStore.Reset();
     }
 
+    public string ExportKifu()
+    {
+        GameState stateForKifu = new();
+        GameService.InitGameState(stateForKifu, true, true, true);
+        string kifu = KifuExporter.CreateHirateKifuFormatText(GameRecordStore.GameRecordHead, stateForKifu);
+        return kifu;
+    }
+
     private async Task<bool> StartEngine()
     {
         if (EngineSessionStore.EnginePath == string.Empty)

@@ -261,7 +261,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
 
     public void ReadKifuFile(string path)
     {
-        string[] expectedExtensions = [".kifu", "kif"];
+        string[] expectedExtensions = [".kifu", ".kif"];
         long maxFileSizeByte = 1024 * 100;  // this is enough size for a kifu
 
         FileInfo fileInfo = new(path);
