@@ -387,4 +387,56 @@ public class KifuExporterTest
         string expect = string.Join("\n", expects);
         Assert.Equal(expect, result);
     }
+
+    [Fact]
+    public void KifuExporter_CreateKifu_Hirate_Positive()
+    {
+        GameRecordStore<Move> store = new();
+        Move m1 = new("7g7f", true);
+        Move m2 = new("3c3d", false);
+        Move m3 = new("8h2b+", true);
+        Move m4 = new("3a2b", false);
+        Move m5 = new("B*5e", true);
+        Move m6 = new("B*3c", false);
+        Move m7 = new("5e3c+", true);
+        Move m8 = default;
+        GameRecord<Move> gr1 = new(m1, false);
+        GameRecord<Move> gr2 = new(m2, false);
+        GameRecord<Move> gr3 = new(m3, false);
+        GameRecord<Move> gr4 = new(m4, false);
+        GameRecord<Move> gr5 = new(m5, false);
+        GameRecord<Move> gr6 = new(m6, false);
+        GameRecord<Move> gr7 = new(m7, false);
+        GameRecord<Move> gr8 = new(m8, true);
+        store.LinkNext(gr1);
+        store.LinkNext(gr2);
+        store.LinkNext(gr3);
+        store.LinkNext(gr4);
+        store.LinkNext(gr5);
+        store.LinkNext(gr6);
+        store.LinkNext(gr7);
+        store.LinkNext(gr8);
+
+        GameState state = new();
+        GameService service = new();
+        service.InitGameState(gameState: state, inAGame: true, playerIsBlack: true, blackCanMovePiece: true);
+
+        List<string> expects = [
+            "手合割：平手",
+            "初期局面：通常",
+            "手数----指手---------消費時間--",
+            "1 ７六歩(77)   ( 0:00/00:00:00)",
+            "2 ３四歩(33)   ( 0:00/00:00:00)",
+            "3 ２二角成(88)   ( 0:00/00:00:00)",
+            "4 ２二銀(31)   ( 0:00/00:00:00)",
+            "5 ５五角打   ( 0:00/00:00:00)",
+            "6 ３三角打   ( 0:00/00:00:00)",
+            "7 ３三角成(55)   ( 0:00/00:00:00)",
+            "8 投了",
+        ];
+        string expect = string.Join("\n", expects);
+        
+        string result = KifuExporter.CreateHirateKifuFormatText(head: store.GameRecordHead, state);
+        Assert.Equal(expect, result);
+    }
 }

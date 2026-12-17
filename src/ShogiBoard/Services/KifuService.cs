@@ -229,4 +229,35 @@ public class KifuExporter
         }
         return string.Join("\n", kifuList);
     }
+
+    public static string CreateHirateKifuFormatText(GameRecordHead head, GameState state)
+    {
+        IGameRecord? runner = head.GetNext();
+        List<Move> kifuList = [];
+
+        bool resigned = false;
+        while (runner is GameRecord<Move> record)
+        {
+            if (record.Resigned)
+            {
+                resigned = true;
+                break;
+            }
+            kifuList.Add(record.Move);
+            runner = runner.GetNext();
+        }
+
+        string body = MoveToKifuFoamat(kifuList, state);
+        if (resigned)
+        {
+            int turn = kifuList.Count + 1;
+            body = $"{body}\n{turn} 投了";
+        }
+
+        string header = "手合割：平手\n初期局面：通常\n手数----指手---------消費時間--";
+
+        string kifu = $"{header}\n{body}";
+
+        return kifu;
+    }
 }
