@@ -58,23 +58,15 @@ public class GameRecord<MoveType>(
     string tag = "",
     string pieceTaked = "",
     int? score = null,
-    int? byoyomiBlack = null,
-    int? timeControlMinBlack = null,
-    int? timeControlSecBlack = null,
-    int? byoyomiWhite = null,
-    int? timeControlMinWhite = null,
-    int? timeControlSecWhite = null
+    string blackTime = "",
+    string whiteTime = ""
 ) : IGameRecord {
     public MoveType Move { get; } = move;
     public bool Resigned = resigned;
     public string PieceTaked { get; } = pieceTaked;
     public int? Score { get; set; } = score;
-    public int? ByoyomiBlack { get; } = byoyomiBlack;
-    public int? TimeControlMinBlack { get; } = timeControlMinBlack;
-    public int? TimeControlSecBlack { get; } = timeControlSecBlack;
-    public int? ByoyomiWhite { get; } = byoyomiWhite;
-    public int? TimeControlMinWhite { get; } = timeControlMinWhite;
-    public int? TimeControlSecWhite { get; } = timeControlSecWhite;
+    public string BlackTime { get; } = blackTime;
+    public string WhiteTime { get; } = whiteTime;
     private IGameRecord? Next { get; set; } = null;
     private IGameRecord? Prev { get; set; } = null;
     public ObservableCollection<IGameRecord> BranchNext { get; set; } = [];

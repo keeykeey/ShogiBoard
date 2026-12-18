@@ -62,15 +62,17 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
+    [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand))]
     public partial bool IsFlipped { get; set; } = false;
+    partial void OnIsFlippedChanged(bool value) => UpdateTimeStrings();
 
     public ObservableCollection<PieceOnStand> TopPieceStand    => IsFlipped ? GameState.BlackPieceStand.Data : GameState.WhitePieceStand.Data;
     public ObservableCollection<PieceOnStand> BottomPieceStand => IsFlipped ? GameState.WhitePieceStand.Data : GameState.BlackPieceStand.Data;
 
-    // TODO: read time from kifu, set it to GameRecordStore, and set them to TopGameTime, BottomGameTime
-    public GameTime TopGameTime => new(0, 0, 0);
-    public GameTime BottomGameTime => new(0, 0, 0);
+    [ObservableProperty]
+    public partial string TopGameTime { get; set; } = "0:00/00:00:00";
+    [ObservableProperty]
+    public partial string BottomGameTime { get; set; } = "0:00/00:00:00";
 
     [ObservableProperty]
     private string _kifuText = string.Empty;
@@ -327,12 +329,8 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             tag: tag,
             pieceTaked: pieceToTake,
             score: null,
-            byoyomiBlack: 0,
-            timeControlMinBlack: 0,
-            timeControlSecBlack: 0,
-            byoyomiWhite: 0,
-            timeControlMinWhite: 0,
-            timeControlSecWhite: 0);
+            blackTime: "",
+            whiteTime: "");
 
         if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecord<PositionAnalysisMove> next)
         {
@@ -490,7 +488,17 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         if (e.PropertyName == nameof(GameRecordStore.GameRecordCurrent))
         {
             BranchRecords = GameRecordStore.GameRecordCurrent.BranchNext;
+            UpdateTimeStrings();
             await RequestAnalysisAsync(GameRecordStore.GameRecordCurrent as GameRecord<PositionAnalysisMove>);
+        }
+    }
+
+    private void UpdateTimeStrings()
+    {
+        if (GameRecordStore.GameRecordCurrent is GameRecord<PositionAnalysisMove> pam)
+        {
+            TopGameTime = IsFlipped ? pam.BlackTime : pam.WhiteTime;
+            BottomGameTime = IsFlipped ? pam.WhiteTime : pam.BlackTime;
         }
     }
 }

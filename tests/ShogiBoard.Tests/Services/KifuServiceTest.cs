@@ -27,7 +27,7 @@ public class KifuReaderTest
                 Assert.IsType<PositionAnalysisMove>(kmr.Move);
             }
             Assert.Equal(byoyomi[index], kmr.Byoyomi);
-            Assert.Equal(timeControl[index], kmr.TimeControl);
+            Assert.Equal(timeControl[index], kmr.Time);
             ++index;
         }
     }
@@ -38,6 +38,8 @@ public class KifuReaderTest
         string kifu = "some header text1\nsome header text2\n1 ７六歩(77)   ( 0:03/00:00:03)\n2 ３四歩(33)   ( 0:01/00:00:01)\n3 ２二角成(88)   ( 0:02/00:00:05)\n4 投了";
         bool[] resigned = [false, false, false, true];
         string[] pieceTaked = ["", "", "b", ""];
+        string[] blackTime = ["0:03/00:00:03", "0:03/00:00:03", "0:02/00:00:05", "0:02/00:00:05"];
+        string[] whiteTime = ["0:00/00:00:00", "0:01/00:00:01", "0:01/00:00:01", "0:01/00:00:01"];
         int index = 0;
         PositionAnalysisService positionAnalysisService = new();
         foreach (GameRecord<PositionAnalysisMove> gr in KifuReader.Read(kifu, positionAnalysisService))
@@ -45,8 +47,8 @@ public class KifuReaderTest
             Assert.IsType<PositionAnalysisMove>(gr.Move);
             Assert.Equal(resigned[index], gr.Resigned);
             Assert.Equal(pieceTaked[index], gr.PieceTaked);
-            // TODO: byoyomi
-            // TODO: timeControl
+            Assert.Equal(blackTime[index], gr.BlackTime);
+            Assert.Equal(whiteTime[index], gr.WhiteTime);
             ++index;
         }
     }
@@ -72,7 +74,7 @@ public class KifuParserTest
             Assert.Equal(noExpect, kmr.Turn);
             Assert.False(kmr.Resigned);
             Assert.Equal(byoyomiExpect, kmr.Byoyomi);
-            Assert.Equal(timeControlExpect, kmr.TimeControl);
+            Assert.Equal(timeControlExpect, kmr.Time);
 
             if (kmr.Move is PositionAnalysisMove pam)
             {
@@ -113,7 +115,7 @@ public class KifuParserTest
             Assert.Equal(noExpect, kmr.Turn);
             Assert.False(kmr.Resigned);
             Assert.Equal(byoyomiExpect, kmr.Byoyomi);
-            Assert.Equal(timeControlExpect, kmr.TimeControl);
+            Assert.Equal(timeControlExpect, kmr.Time);
 
             if (kmr.Move is PositionAnalysisMove pam)
             {
@@ -156,7 +158,7 @@ public class KifuParserTest
             Assert.Equal(noExpect, kmr.Turn);
             Assert.False(kmr.Resigned);
             Assert.Equal(byoyomiExpect, kmr.Byoyomi);
-            Assert.Equal(timeControlExpect, kmr.TimeControl);
+            Assert.Equal(timeControlExpect, kmr.Time);
 
             if (kmr.Move is PositionAnalysisMove pam)
             {
@@ -194,7 +196,7 @@ public class KifuParserTest
             Assert.IsNotType<PositionAnalysisMove>(kmr.Move);
             Assert.Equal(resignExpect, kmr.Resigned);
             Assert.Empty(kmr.Byoyomi);
-            Assert.Empty(kmr.TimeControl);
+            Assert.Empty(kmr.Time);
         }
         else
         {
@@ -325,7 +327,7 @@ public class KifuParserTest
 public class KifuExporterTest
 {
     [Fact]
-    public void KifuExporter_ToKifuText_Hirate_Positive()
+    public void KifuExporter_MoveToKifuFormat_Hirate_Positive()
     {
         Move m = new("7g7f", true);
         Move m2 = new("3c3d", false);
@@ -340,22 +342,27 @@ public class KifuExporterTest
         GameState state = new(true, true, true);
         service.SetBoardData(state, "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL");
         service.InitPieceStand(state);
-        string result = KifuExporter.MoveToKifuFoamat(moves, state);
+
         List<string> expects = [
-            "1 ７六歩(77)   ( 0:00/00:00:00)",
-            "2 ３四歩(33)   ( 0:00/00:00:00)",
-            "3 ２二角成(88)   ( 0:00/00:00:00)",
-            "4 ２二銀(31)   ( 0:00/00:00:00)",
-            "5 ５五角打   ( 0:00/00:00:00)",
-            "6 ３三角打   ( 0:00/00:00:00)",
-            "7 ３三角成(55)   ( 0:00/00:00:00)",
+            "７六歩(77)",
+            "３四歩(33)",
+            "２二角成(88)",
+            "２二銀(31)",
+            "５五角打",
+            "３三角打",
+            "３三角成(55)",
         ];
-        string expect = string.Join("\n", expects);
-        Assert.Equal(expect, result);
+        int index = 0;
+        foreach (Move _move in moves)
+        {
+            string result = KifuExporter.MoveToKifuFoamat(_move, state, service);
+            Assert.Equal(expects[index], result);
+            index += 1;
+        }
     }
 
     [Fact]
-    public void KifuExporter_ToKifuText_Nimaiochi_Positive()
+    public void KifuExporter_ToKifuFormat_Nimaiochi_Positive()
     {
         Move m = new("7g7f", true);
         Move m2 = new("3a2b", false);
@@ -372,20 +379,24 @@ public class KifuExporterTest
         GameState state = new(true, true, true);
         service.SetBoardData(state, "lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL");
         service.InitPieceStand(state);
-        string result = KifuExporter.MoveToKifuFoamat(moves, state);
         List<string> expects = [
-            "1 ７六歩(77)   ( 0:00/00:00:00)",
-            "2 ２二銀(31)   ( 0:00/00:00:00)",
-            "3 ２六歩(27)   ( 0:00/00:00:00)",
-            "4 ３二金(41)   ( 0:00/00:00:00)",
-            "5 ２五歩(26)   ( 0:00/00:00:00)",
-            "6 ３四歩(33)   ( 0:00/00:00:00)",
-            "7 ２二角成(88)   ( 0:00/00:00:00)",
-            "8 ２二金(32)   ( 0:00/00:00:00)",
-            "9 ５五角打   ( 0:00/00:00:00)",
+            "７六歩(77)",
+            "２二銀(31)",
+            "２六歩(27)",
+            "３二金(41)",
+            "２五歩(26)",
+            "３四歩(33)",
+            "２二角成(88)",
+            "２二金(32)",
+            "５五角打",
         ];
-        string expect = string.Join("\n", expects);
-        Assert.Equal(expect, result);
+        int index = 0;
+        foreach (Move _move in moves)
+        {
+            string result = KifuExporter.MoveToKifuFoamat(_move, state, service);
+            Assert.Equal(expects[index], result);
+            index += 1;
+        }
     }
 
     [Fact]
@@ -400,13 +411,13 @@ public class KifuExporterTest
         Move m6 = new("B*3c", false);
         Move m7 = new("5e3c+", true);
         Move m8 = default;
-        GameRecord<Move> gr1 = new(m1, false);
-        GameRecord<Move> gr2 = new(m2, false);
-        GameRecord<Move> gr3 = new(m3, false);
-        GameRecord<Move> gr4 = new(m4, false);
-        GameRecord<Move> gr5 = new(m5, false);
-        GameRecord<Move> gr6 = new(m6, false);
-        GameRecord<Move> gr7 = new(m7, false);
+        GameRecord<Move> gr1 = new(m1, false, blackTime: "0:02/00:00:02", whiteTime: "0:00/00:00:00");
+        GameRecord<Move> gr2 = new(m2, false, blackTime: "0:02/00:00:02", whiteTime: "0:03/00:00:03");
+        GameRecord<Move> gr3 = new(m3, false, blackTime: "0:02/00:00:04", whiteTime: "0:03/00:00:03");
+        GameRecord<Move> gr4 = new(m4, false, blackTime: "0:02/00:00:04", whiteTime: "0:03/00:00:06");
+        GameRecord<Move> gr5 = new(m5, false, blackTime: "0:02/00:00:06", whiteTime: "0:03/00:00:06");
+        GameRecord<Move> gr6 = new(m6, false, blackTime: "0:02/00:00:06", whiteTime: "0:03/00:00:09");
+        GameRecord<Move> gr7 = new(m7, false, blackTime: "0:02/00:00:08", whiteTime: "0:03/00:00:09");
         GameRecord<Move> gr8 = new(m8, true);
         store.LinkNext(gr1);
         store.LinkNext(gr2);
@@ -425,18 +436,18 @@ public class KifuExporterTest
             "手合割：平手",
             "初期局面：通常",
             "手数----指手---------消費時間--",
-            "1 ７六歩(77)   ( 0:00/00:00:00)",
-            "2 ３四歩(33)   ( 0:00/00:00:00)",
-            "3 ２二角成(88)   ( 0:00/00:00:00)",
-            "4 ２二銀(31)   ( 0:00/00:00:00)",
-            "5 ５五角打   ( 0:00/00:00:00)",
-            "6 ３三角打   ( 0:00/00:00:00)",
-            "7 ３三角成(55)   ( 0:00/00:00:00)",
+            "1 ７六歩(77)   ( 0:02/00:00:02)",
+            "2 ３四歩(33)   ( 0:03/00:00:03)",
+            "3 ２二角成(88)   ( 0:02/00:00:04)",
+            "4 ２二銀(31)   ( 0:03/00:00:06)",
+            "5 ５五角打   ( 0:02/00:00:06)",
+            "6 ３三角打   ( 0:03/00:00:09)",
+            "7 ３三角成(55)   ( 0:02/00:00:08)",
             "8 投了",
         ];
-        string expect = string.Join("\n", expects);
+        string expect = $"{string.Join("\n", expects)}\n";
         
-        string result = KifuExporter.CreateHirateKifuFormatText(head: store.GameRecordHead, state);
+        string result = KifuExporter.CreateHirateKifuFormatText(head: store.GameRecordHead, state: state, service: service);
         Assert.Equal(expect, result);
     }
 }
