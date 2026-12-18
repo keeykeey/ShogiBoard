@@ -327,12 +327,8 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
             tag: tag,
             pieceTaked: pieceToTake,
             score: null,
-            byoyomiBlack: 0,
-            timeControlMinBlack: 0,
-            timeControlSecBlack: 0,
-            byoyomiWhite: 0,
-            timeControlMinWhite: 0,
-            timeControlSecWhite: 0);
+            blackTime: "",
+            whiteTime: "");
 
         if (GameRecordStore.GameRecordCurrent.GetNext() is GameRecord<PositionAnalysisMove> next)
         {

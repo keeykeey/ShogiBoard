@@ -28,8 +28,7 @@ public class KifuReader()
     {
         GameState gs = new();
         boardUpdater.InitGameState(gameState: gs, inAGame: true, playerIsBlack: true, blackCanMovePiece: true);
-        GameTime prevBlackTimeControl = new(byoyomi: 0, timeControlMin: 0, timeControlSec: 0);
-        GameTime prevWhiteTimeControl = new(byoyomi: 0, timeControlMin: 0, timeControlSec: 0);
+        KifuMoveRecord? prev = null;
         foreach ( KifuMoveRecord kmr in ReadLine(kifu))
         {
             if (kmr.Move is PositionAnalysisMove pam)
@@ -39,23 +38,27 @@ public class KifuReader()
                 if (success)
                 {
                     bool turnIsBlack = kmr.Turn % 2 == 1;
-                    GameTime t = new(
-                        byoyomi: int.TryParse(kmr.Byoyomi.AsSpan(2, 2), out int b) ? b : 0,
-                        timeControlMin: int.TryParse(kmr.TimeControl.AsSpan(3,2), out int m) ? m : 0,
-                        timeControlSec: int.TryParse(kmr.TimeControl.AsSpan(6,2), out int s) ? s : 0
-                    );
                     GameRecord<PositionAnalysisMove> gr = new(
-                        move: pam, resigned: kmr.Resigned, pieceTaked: pieceToTake, score: null,
-                        timeControlMinBlack: turnIsBlack ? t.TimeControlMin : prevBlackTimeControl.TimeControlMin,
-                        timeControlMinWhite: turnIsBlack ? prevWhiteTimeControl.TimeControlMin : t.TimeControlMin,
-                        timeControlSecBlack: turnIsBlack ? t.TimeControlSec : prevBlackTimeControl.TimeControlSec,
-                        timeControlSecWhite: turnIsBlack ? prevWhiteTimeControl.TimeControlSec : t.TimeControlSec,
-                        byoyomiBlack: turnIsBlack ? t.ByoyomiSec : prevBlackTimeControl.ByoyomiSec,
-                        byoyomiWhite: turnIsBlack ? prevWhiteTimeControl.ByoyomiSec : t.ByoyomiSec);
+                        move: pam,
+                        resigned: kmr.Resigned,
+                        tag: "",
+                        pieceTaked: pieceToTake,
+                        score: null,
+                        blackTime: turnIsBlack
+                            ? kmr.TimeForUI
+                            : prev is KifuMoveRecord prevKmrBlack
+                                ? prevKmrBlack.TimeForUI
+                                : "0:00/00:00:00",
+                        whiteTime: !turnIsBlack
+                            ? kmr.TimeForUI
+                            : prev is KifuMoveRecord prevKmrWhite
+                                ? prevKmrWhite.TimeForUI
+                                : "0:00/00:00:00");
                     
                     yield return gr;
                 }
             }
+            prev = kmr;
         }
     }
 }
@@ -114,7 +117,7 @@ public partial class KifuParser
                 Tile to = new(file: toFile, rank: toRank);
                 PositionAnalysisMove pam = new(From: from, To: to, Reverse: promote, Flip: false);
                 bool resigned = false;
-                KifuMoveRecord kmr = new(turn: turn, positionAnalysisMove: pam, resigned: resigned, byoyomi: byoyomi, timeControl: timeControl);
+                KifuMoveRecord kmr = new(turn: turn, positionAnalysisMove: pam, resigned: resigned, byoyomi: byoyomi, time: timeControl);
                 return kmr;
             }
         }
@@ -175,7 +178,6 @@ public class KifuHelper
         ["+b"] = "馬", ["+B"] = "馬",
     };
 
-    // public static string ToKifuString(int toFile, int toRank, string piece, bool doPromote, bool putFromPieceStand)
     public static string ToKifuString(IPosition from, Tile to, string piece, bool doPromote, bool putFromPieceStand)
     {
         string moveFrom = string.Empty;
@@ -207,35 +209,27 @@ public class KifuHelper
 
 public class KifuExporter
 {
-    public static string MoveToKifuFoamat(IEnumerable<Move> moves, GameState state)
+    public static string MoveToKifuFoamat(Move move, GameState state, IGameService service)
     {
-        int turn = 0;
-        List<string>kifuList = [];
-        GameService service = new();
-        foreach (Move m in moves)
-        {
-            turn += 1;
-            IPosition from = m.MoveFrom;
-            Tile to = m.MoveTo;
-            string movingPiece = from is Tile tfrom
-                ? state.Board.Get(rank: tfrom.Ranks, file: tfrom.Files)
-                : from is PieceStandPosition psp ? psp.PieceChar : string.Empty;
-            if (movingPiece == string.Empty) throw new Exception("Got empty moving piece. Game record might be broken");
+        IPosition from = move.MoveFrom;
+        Tile to = move.MoveTo;
+        string movingPiece = from is Tile tfrom
+            ? state.Board.Get(rank: tfrom.Ranks, file: tfrom.Files)
+            : from is PieceStandPosition psp ? psp.PieceChar : string.Empty;
+        if (movingPiece == string.Empty) throw new Exception("Got empty moving piece. Game record might be broken");
 
-            service.BoardDataNext(m.MoveFrom, m.MoveTo, m.DoPromote, state);
-            string movementText = KifuHelper.ToKifuString(from: from, to: to, piece: movingPiece, doPromote: m.DoPromote, putFromPieceStand: from is PieceStandPosition);
-            kifuList.Add($"{turn} {movementText}   ( 0:00/00:00:00)");
-
-        }
-        return string.Join("\n", kifuList);
+        service.BoardDataNext(move.MoveFrom, move.MoveTo, move.DoPromote, state);
+        string movementText = KifuHelper.ToKifuString(from: from, to: to, piece: movingPiece, doPromote: move.DoPromote, putFromPieceStand: from is PieceStandPosition);
+        return movementText;
     }
 
-    public static string CreateHirateKifuFormatText(GameRecordHead head, GameState state)
+    public static string CreateHirateKifuFormatText(GameRecordHead head, GameState state, IGameService service)
     {
         IGameRecord? runner = head.GetNext();
-        List<Move> kifuList = [];
+        List<string> kifuMoveLines = [];
 
         bool resigned = false;
+        int turn = 1;
         while (runner is GameRecord<Move> record)
         {
             if (record.Resigned)
@@ -243,20 +237,22 @@ public class KifuExporter
                 resigned = true;
                 break;
             }
-            kifuList.Add(record.Move);
+            string kifuMoveText = MoveToKifuFoamat(record.Move, state, service);
+            string time = turn % 2 == 1 ? record.BlackTime : record.WhiteTime;
+            kifuMoveLines.Add($"{turn} {kifuMoveText}   ( {time})");
+            turn += 1;
             runner = runner.GetNext();
         }
 
-        string body = MoveToKifuFoamat(kifuList, state);
+        string body = string.Join("\n", kifuMoveLines);
         if (resigned)
         {
-            int turn = kifuList.Count + 1;
             body = $"{body}\n{turn} 投了";
         }
 
         string header = "手合割：平手\n初期局面：通常\n手数----指手---------消費時間--";
 
-        string kifu = $"{header}\n{body}";
+        string kifu = $"{header}\n{body}\n";
 
         return kifu;
     }

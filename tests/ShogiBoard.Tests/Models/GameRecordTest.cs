@@ -13,31 +13,23 @@ public class GameRecordTest
         dict[1] = info;
         GameRecord<Move> gr = new(
             move: m, resigned: false, pieceTaked: "p", score: 100,
-            byoyomiBlack: 1, timeControlMinBlack: 2, timeControlSecBlack: 3,
-            byoyomiWhite: 4, timeControlMinWhite: 5, timeControlSecWhite: 6);
+            blackTime: "00:01/00:09:59",
+            whiteTime: "00:04/00:09:56");
         Assert.Equal(m, gr.Move);
         Assert.False(gr.Resigned);
         Assert.Equal("p", gr.PieceTaked);
         Assert.Equal(100, gr.Score);
         Assert.Equal(dict[1], info);
-        Assert.Equal(1, gr.ByoyomiBlack);
-        Assert.Equal(2, gr.TimeControlMinBlack);
-        Assert.Equal(3, gr.TimeControlSecBlack);
-        Assert.Equal(4, gr.ByoyomiWhite);
-        Assert.Equal(5, gr.TimeControlMinWhite);
-        Assert.Equal(6, gr.TimeControlSecWhite);
+        Assert.Equal("00:01/00:09:59", gr.BlackTime);
+        Assert.Equal("00:04/00:09:56", gr.WhiteTime);
 
         GameRecord<Move> gr2 = new(m, resigned: true);
         Assert.Equal(m, gr2.Move);
         Assert.True(gr2.Resigned);
         Assert.Equal(string.Empty, gr2.PieceTaked);
         Assert.Null(gr2.Score);
-        Assert.Null(gr2.ByoyomiBlack);
-        Assert.Null(gr2.TimeControlMinBlack);
-        Assert.Null(gr2.TimeControlSecBlack);
-        Assert.Null(gr2.ByoyomiWhite);
-        Assert.Null(gr2.TimeControlMinWhite);
-        Assert.Null(gr2.TimeControlSecWhite);
+        Assert.Empty(gr2.BlackTime);
+        Assert.Empty(gr2.WhiteTime);
     }
 
     [Fact]
@@ -65,35 +57,6 @@ public class GameRecordTest
         GameRecord<Move> gr2 = new(m2, false);
         Assert.Throws<ArgumentException>(() => gr.GetBranch(-1));
         Assert.Throws<ArgumentException>(() => gr.GetBranch(1));
-    }
-
-    [Fact]
-    public void GameRecord_TimeControl_Test()
-    {
-        Move m = new("5i5h", true);
-        Move m2 = new("5a5b", false);
-        GameRecord<Move> gr = new(
-            move: m, resigned: false,
-            byoyomiBlack: 30, timeControlMinBlack: 10, timeControlSecBlack: 0,
-            byoyomiWhite: 10, timeControlMinWhite: 8, timeControlSecWhite: 1);
-        GameRecord<Move> gr2 = new(
-            move: m2, resigned: false,
-            byoyomiBlack: 15, timeControlMinBlack: 5, timeControlSecBlack: 3,
-            byoyomiWhite: 9, timeControlMinWhite: 4, timeControlSecWhite: 2);
-
-        Assert.Equal(30, gr.ByoyomiBlack);
-        Assert.Equal(10, gr.TimeControlMinBlack);
-        Assert.Equal(0, gr.TimeControlSecBlack);
-        Assert.Equal(10, gr.ByoyomiWhite);
-        Assert.Equal(8, gr.TimeControlMinWhite);
-        Assert.Equal(1, gr.TimeControlSecWhite);
-
-        Assert.Equal(15, gr2.ByoyomiBlack);
-        Assert.Equal(5, gr2.TimeControlMinBlack);
-        Assert.Equal(3, gr2.TimeControlSecBlack);
-        Assert.Equal(9, gr2.ByoyomiWhite);
-        Assert.Equal(4, gr2.TimeControlMinWhite);
-        Assert.Equal(2, gr2.TimeControlSecWhite);
     }
 
     [Fact]

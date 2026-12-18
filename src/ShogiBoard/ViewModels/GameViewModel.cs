@@ -117,7 +117,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     {
         GameState stateForKifu = new();
         GameService.InitGameState(stateForKifu, true, true, true);
-        string kifu = KifuExporter.CreateHirateKifuFormatText(GameRecordStore.GameRecordHead, stateForKifu);
+        string kifu = KifuExporter.CreateHirateKifuFormatText(GameRecordStore.GameRecordHead, stateForKifu, GameService);
         return kifu;
     }
 
@@ -229,12 +229,8 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
             resigned: false,
             pieceTaked: pieceToTake,
             score: null,
-            byoyomiBlack: TimerStore.BlackTimeLeft.ByoyomiSec,
-            timeControlMinBlack: TimerStore.BlackTimeLeft.TimeControlMin,
-            timeControlSecBlack: TimerStore.BlackTimeLeft.TimeControlSec,
-            byoyomiWhite: TimerStore.WhiteTimeLeft.ByoyomiSec,
-            timeControlMinWhite: TimerStore.WhiteTimeLeft.TimeControlMin,
-            timeControlSecWhite: TimerStore.WhiteTimeLeft.TimeControlSec);
+            blackTime: TimerStore.BlackTimeLeft.ToUIString(),
+            whiteTime: TimerStore.WhiteTimeLeft.ToUIString());
 
         GameRecordStore.LinkNext(gr);
     }
