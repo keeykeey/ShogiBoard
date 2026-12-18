@@ -7,6 +7,7 @@ public class GameTime(int byoyomi, int timeControlMin, int timeControlSec) : INo
     public int ByoyomiSec { get; set; } = byoyomi;
     public int TimeControlMin { get; set; } = timeControlMin;
     public int TimeControlSec { get; set; } = timeControlSec;
+    public string UITime => $"0:{ByoyomiSec:D2}/{TimeControlMin/60:D2}:{TimeControlMin%60:D2}:{TimeControlSec:D2}";
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
@@ -33,16 +34,11 @@ public class GameTime(int byoyomi, int timeControlMin, int timeControlSec) : INo
             TimeControlSec = tcs;
             NotifyPropertyChanged(nameof(TimeControlSec));
         }
+
+        NotifyPropertyChanged(nameof(UITime));
     }
 
     public int ByoyomiMiliSec => ByoyomiSec * 1000;
     public int TimeControlMiliSec => TimeControlMin * 1000 * 60 + TimeControlSec * 1000;
     public bool NoTimeLeft => TimeControlMin == 0 && TimeControlSec == 0;
-
-    public string ToUIString()
-    {
-        int hours = TimeControlMin / 60;
-        int minutes = TimeControlMin % 60;
-        return $"0:{ByoyomiSec:D2}/{hours:D2}:{minutes:D2}:{TimeControlSec:D2}";
-    }
 }

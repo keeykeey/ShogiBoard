@@ -8,8 +8,8 @@ public interface IBoardSetViewModel
 {
     ObservableCollection<PieceOnStand> TopPieceStand { get; }
     ObservableCollection<PieceOnStand> BottomPieceStand { get; }
-    GameTime TopGameTime { get; }
-    GameTime BottomGameTime { get; }
+    string TopGameTime { get; }
+    string BottomGameTime { get; }
     ObservableCollection<BoardRank> Board { get; set; }
     bool IsFlipped { get; set; }
     Task ClickBoard(int col, int row);

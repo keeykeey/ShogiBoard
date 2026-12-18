@@ -11,7 +11,7 @@ public class GameTimeTest
     public void GameTime_ToUIStringTest_Positive(int byoyomi, int minutes, int seconds, string expect)
     {
         GameTime gt = new(byoyomi, minutes, seconds);
-        string result = gt.ToUIString();
+        string result = gt.UITime;
         Assert.Equal(expect, result);
     }
 }

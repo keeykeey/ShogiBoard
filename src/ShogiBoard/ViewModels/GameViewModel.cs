@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using ShogiBoard.Models;
 using ShogiBoard.Services;
 using System.Threading.Tasks;
+using System.ComponentModel;
 
 namespace ShogiBoard.ViewModels;
 
@@ -23,14 +24,17 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     private EngineSessionStore EngineSessionStore { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand), nameof(TopGameTime), nameof(BottomGameTime))]
+    [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand))]
     public partial bool IsFlipped { get; set; } = false;
+    partial void OnIsFlippedChanged(bool value) => UpdateGameTimeStrings();
 
     public ObservableCollection<PieceOnStand> TopPieceStand    => IsFlipped ? GameState.BlackPieceStand.Data : GameState.WhitePieceStand.Data;
     public ObservableCollection<PieceOnStand> BottomPieceStand => IsFlipped ? GameState.WhitePieceStand.Data : GameState.BlackPieceStand.Data;
 
-    public GameTime TopGameTime => IsFlipped ? TimerStore.BlackTimeLeft : TimerStore.WhiteTimeLeft;
-    public GameTime BottomGameTime => IsFlipped ? TimerStore.WhiteTimeLeft : TimerStore.BlackTimeLeft;
+    [ObservableProperty]
+    public partial string TopGameTime { get; set;} = "0:00/00:00:00";
+    [ObservableProperty]
+    public partial string BottomGameTime { get; set; } = "0:00/00:00:00";
 
     public GameViewModel(
         PlaybackViewModel<Move> playbackViewModel,
@@ -50,6 +54,20 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         TimerStore = timerStore;
         EngineSessionStore = engineSessionStore;
+
+        TimerStore.BlackTimeLeft.PropertyChanged += MonitorTimerStoreChanged;
+        TimerStore.WhiteTimeLeft.PropertyChanged += MonitorTimerStoreChanged;
+    }
+
+    private void MonitorTimerStoreChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(GameTime.UITime)) UpdateGameTimeStrings();
+    }
+
+    private void UpdateGameTimeStrings()
+    {
+        TopGameTime = IsFlipped ? TimerStore.BlackTimeLeft.UITime : TimerStore.WhiteTimeLeft.UITime;
+        BottomGameTime = IsFlipped ? TimerStore.WhiteTimeLeft.UITime : TimerStore.BlackTimeLeft.UITime;
     }
 
     private IPosition? MoveFrom { get; set; } = null;
@@ -229,8 +247,8 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
             resigned: false,
             pieceTaked: pieceToTake,
             score: null,
-            blackTime: TimerStore.BlackTimeLeft.ToUIString(),
-            whiteTime: TimerStore.WhiteTimeLeft.ToUIString());
+            blackTime: TimerStore.BlackTimeLeft.UITime,
+            whiteTime: TimerStore.WhiteTimeLeft.UITime);
 
         GameRecordStore.LinkNext(gr);
     }
@@ -239,9 +257,9 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     {
         var move = new Move(from, to, playerDoPromote);
         string pieceToTakeOrEmpty = GameState.Board.Get(rank: to.Ranks, file: to.Files);
-        GameRecordSetNext(move, pieceToTakeOrEmpty);
 
         GameService.BoardDataNext(move.MoveFrom, move.MoveTo, move.DoPromote, GameState);
+        GameRecordSetNext(move, pieceToTakeOrEmpty);
 
         if (GameState.InAGame)
         {
@@ -273,8 +291,8 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
             {
                 Move bm = new(bestMove, GameState.BlackCanMovePiece);
                 string pieceToTakeOrEmpty = GameState.Board.Get(rank: bm.MoveTo.Ranks, file: bm.MoveTo.Files);
-                GameRecordSetNext(bm, pieceToTakeOrEmpty);
                 GameService.BoardDataNext(bm.MoveFrom, bm.MoveTo, bm.DoPromote, GameState);
+                GameRecordSetNext(bm, pieceToTakeOrEmpty);
                 if (GameState.InAGame)
                 {
                     TimerService.RestartTimer(TimerStore, GameState.BlackCanMovePiece, TimeLose);
