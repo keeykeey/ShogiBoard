@@ -12,7 +12,7 @@ namespace ShogiBoard.Converters;
 /// </summary>
 public class PieceToBitmapConverter : IValueConverter
 {
-    private const string BasePath = "avares://ShogiBoard/Assets/one/piece";
+    private const string BasePath = "avares://ShogiBoard/Assets/Img/Piece/Default";
 
     private static readonly Dictionary<string, Bitmap> Cache = [];
 

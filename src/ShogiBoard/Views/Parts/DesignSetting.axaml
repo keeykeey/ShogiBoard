@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ShogiBoard.ViewModels"
+             xmlns:m="using:ShogiBoard.Models"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:DataType="vm:SettingViewModel"
+             x:Class="ShogiBoard.Views.Parts.DesignSetting">
+            <StackPanel>
+              <TextBlock Text="Board Design" FontSize="12"/>
+                <ComboBox
+                  ItemsSource="{Binding BoardAssetDirs}"
+                  SelectedValueBinding="{Binding Value, x:DataType=m:SelectOption}"
+                  SelectedValue="{Binding DesignStore.BoardAssetDir}"
+                  Height="32" MinHeight="0" Width="80" FontSize="12"
+                  MaxDropDownHeight="100"
+                >
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:SelectOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+</UserControl>

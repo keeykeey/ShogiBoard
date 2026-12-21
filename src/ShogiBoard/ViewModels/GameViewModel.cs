@@ -22,6 +22,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     public ObservableCollection<BoardRank> Board { get; set; }
     public TimerStore TimerStore { get; set; }
     private EngineSessionStore EngineSessionStore { get; set; }
+    public DesignStore DesignStore { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TopPieceStand), nameof(BottomPieceStand))]
@@ -39,7 +40,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
     public GameViewModel(
         PlaybackViewModel<Move> playbackViewModel,
         IEngineCommunicationService ecs, IGameService gs, IDialogService ds, ITimerService timerService,
-        BoardContextStore<Move> bcs,
+        DesignStore designStore, BoardContextStore<Move> bcs,
         TimerStore timerStore, EngineSessionStore engineSessionStore
     ) {
         PlaybackViewModel = playbackViewModel;
@@ -54,6 +55,7 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         TimerStore = timerStore;
         EngineSessionStore = engineSessionStore;
+        DesignStore = designStore;
 
         TimerStore.BlackTimeLeft.PropertyChanged += MonitorTimerStoreChanged;
         TimerStore.WhiteTimeLeft.PropertyChanged += MonitorTimerStoreChanged;

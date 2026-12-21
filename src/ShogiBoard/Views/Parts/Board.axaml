@@ -9,16 +9,18 @@
              x:DataType="vm:IBoardSetViewModel"
              x:Class="ShogiBoard.Views.Parts.Board">
             <UserControl.Resources>
+                <conv:BoardDirToBitmapConverter x:Key="BoardDir"/>
                 <conv:FlipToRotateTransformConverter x:Key="FlipToRotate"/>
             </UserControl.Resources>
             <!-- Board image and pieces are rotated together. Pointer positions from
                  e.GetPosition(BoardImage) are in the image's local (un-rotated) space,
                  so click handling needs no changes when flipped. -->
+                    <!-- Source="/Assets/Img/Board/{Dark or Default}/board.png" -->
             <Panel Margin="0"
                    RenderTransformOrigin="50%,50%"
                    RenderTransform="{Binding IsFlipped, Converter={StaticResource FlipToRotate}}">
                 <Image x:Name="BoardImage" Margin="0" Height="400" Width="400"
-                    Source="/Assets/one/board.png"
+                    Source="{Binding DesignStore.BoardAssetDir, Converter={StaticResource BoardDir}}"
                     PointerPressed="OnBoardPointerPressed"/>
                 <ItemsControl 
                     Height="400" Width="360"
