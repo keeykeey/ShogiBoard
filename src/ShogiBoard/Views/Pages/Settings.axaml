@@ -8,11 +8,11 @@
              x:DataType="vm:SettingViewModel"
              x:Class="ShogiBoard.Views.Pages.Settings">
             <StackPanel
-              Orientation="Horizontal" Spacing="8"
+              Orientation="Horizontal" Spacing="16"
               HorizontalAlignment="Center"
               Margin="8"
             >
-              <parts:EngineSetting/>
+              <parts:EngineSetting Margin="0,16,0,0"/>
               <parts:TimerSetting/>
             </StackPanel>
 </UserControl>
