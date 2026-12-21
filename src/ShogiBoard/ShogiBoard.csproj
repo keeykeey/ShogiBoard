@@ -9,6 +9,13 @@
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <!-- remove from dll -->
+    <AvaloniaResource Remove="Assets/Fonts/OFL.txt" />
+    <!-- copy to output directory(include publish) -->
+    <None Include="Assets/Fonts/OFL.txt"
+          Link="Licenses/NotoSansJP-OFL.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,8 +29,5 @@
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
-  </ItemGroup>
-  <ItemGroup>
-    <AvaloniaResource Include="Assets/**" />
   </ItemGroup>
 </Project>
