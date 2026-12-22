@@ -23,6 +23,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     private GameRecordStore<PositionAnalysisMove> GameRecordStore { get; set; }
     public ObservableCollection<BoardRank> Board { get; set; }
     private EngineSessionStore EngineSessionStore { get; set; }
+    public DesignStore DesignStore { get; set; }
 
     public ObservableCollection<CandidateMove> CandidateMoves { get; set; } = [];
 
@@ -88,6 +89,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
     public PositionAnalysisViewModel(
         PlaybackViewModel<PositionAnalysisMove> playbackViewModel,
         IEngineCommunicationService ecs, IPositionAnalysisService pas, IDialogService ds,
+        DesignStore designStore,
         BoardContextStore<PositionAnalysisMove> bcs,
         EngineSessionStore engineSeessionStore
     ) {
@@ -101,6 +103,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
         Board b = GameState.Board;
         Board = [b.A, b.B, b.C, b.D, b.E, b.F, b.G, b.H, b.I];
         EngineSessionStore = engineSeessionStore;
+        DesignStore = designStore;
         GameRecordStore.PropertyChanged += MonitorCurrentGameRecordChanged;
     }
 

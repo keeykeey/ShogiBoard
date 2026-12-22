@@ -14,4 +14,5 @@ public interface IBoardSetViewModel
     bool IsFlipped { get; set; }
     Task ClickBoard(int col, int row);
     void ClickPieceStand(string piece);
+    DesignStore DesignStore { get; }
 }

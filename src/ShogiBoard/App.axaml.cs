@@ -20,6 +20,7 @@ public partial class App : Application
     {
         var service = new ServiceCollection();
         // store
+        service.AddSingleton<DesignStore>();
         service.AddSingleton<TimerStore>();
         service.AddSingleton<BoardContextStore<PositionAnalysisMove>>();
         service.AddSingleton<BoardContextStore<Move>>();

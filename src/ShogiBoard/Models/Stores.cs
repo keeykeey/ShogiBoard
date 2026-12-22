@@ -3,8 +3,18 @@ using System.Threading;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ShogiBoard.Models;
+
+public partial class DesignStore: ObservableObject
+{
+    [ObservableProperty]
+    public partial string BoardAssetDir { get; set; } = "Default";
+
+    [ObservableProperty]
+    public partial string PieceAssetDir { get; set; } = "Default";
+}
 
 public class EngineSessionStore
 {
