@@ -11,6 +11,9 @@ public partial class DesignStore: ObservableObject
 {
     [ObservableProperty]
     public partial string BoardAssetDir { get; set; } = "Default";
+
+    [ObservableProperty]
+    public partial string PieceAssetDir { get; set; } = "Default";
 }
 
 public class EngineSessionStore

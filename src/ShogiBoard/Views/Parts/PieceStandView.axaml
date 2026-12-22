@@ -27,9 +27,15 @@
                     <Image Height="32" Width="32"
                       RenderTransformOrigin="50%,50%"
                       RenderTransform="{Binding $parent[parts:PieceStandView].((vm:IBoardSetViewModel)DataContext).IsFlipped, Converter={StaticResource FlipToRotate}}"
-                      Source="{Binding Piece, Converter={StaticResource PieceToBitmap}}"
                       Name="{Binding Piece}"
-                      PointerPressed="OnPiecePointerPressed"/>
+                      PointerPressed="OnPiecePointerPressed">
+                      <Image.Source>
+                        <MultiBinding Converter="{StaticResource PieceToBitmap}">
+                          <Binding Path="Piece"/>
+                          <Binding Path="$parent[UserControl].((vm:IBoardSetViewModel)DataContext).DesignStore.PieceAssetDir"/>
+                        </MultiBinding>
+                      </Image.Source>
+                    </Image>
                     <TextBlock Text="{Binding Count}"/>
                   </StackPanel>
                 </DataTemplate>

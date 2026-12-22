@@ -7,8 +7,9 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:SettingViewModel"
              x:Class="ShogiBoard.Views.Parts.DesignSetting">
-            <StackPanel>
-              <TextBlock Text="Board Design" FontSize="12"/>
+            <WrapPanel>
+              <StackPanel>
+                <TextBlock Text="Board Image" FontSize="12"/>
                 <ComboBox
                   ItemsSource="{Binding BoardAssetDirs}"
                   SelectedValueBinding="{Binding Value, x:DataType=m:SelectOption}"
@@ -22,5 +23,22 @@
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
-            </StackPanel>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Piece Image" FontSize="12"/>
+                <ComboBox
+                  ItemsSource="{Binding PieceAssetDirs}"
+                  SelectedValueBinding="{Binding Value, x:DataType=m:SelectOption}"
+                  SelectedValue="{Binding DesignStore.PieceAssetDir}"
+                  Height="32" MinHeight="0" Width="80" FontSize="12"
+                  MaxDropDownHeight="100"
+                >
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:SelectOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </WrapPanel>
 </UserControl>

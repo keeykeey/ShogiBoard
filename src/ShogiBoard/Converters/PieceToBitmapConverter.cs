@@ -7,14 +7,9 @@ using Avalonia.Platform;
 
 namespace ShogiBoard.Converters;
 
-/// <summary>
-/// Converts a USI piece string (e.g. "P" for black pawn, "p" for white pawn, "+P" for black promoted pawn, "+p" for white promoted pawn) to its image.
-/// </summary>
-public class PieceToBitmapConverter : IValueConverter
+public class PieceToBitmapConverter : IMultiValueConverter
 {
-    private const string BasePath = "avares://ShogiBoard/Assets/Img/Piece/Default";
-
-    private static readonly Dictionary<string, Bitmap> Cache = [];
+    private static readonly Dictionary<(string, string), Bitmap> Cache = [];
 
     private static readonly Dictionary<char, string> Names = new()
     {
@@ -28,11 +23,13 @@ public class PieceToBitmapConverter : IValueConverter
         ['K'] = "king",
     };
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not string piece || piece.Length < 1 || piece.Length > 2) return null;
+        if (values.Count < 2 || values[0] is not string piece || values[1] is not string dir) return null;
+        if (piece.Length is < 1 or > 2) return null;
         if (piece.Length == 2 && !piece[0].Equals('+')) return null;
-        if (Cache.TryGetValue(piece, out Bitmap? cached)) return cached;
+
+        if (Cache.TryGetValue((dir, piece), out Bitmap? cached)) return cached;
 
         int charIndex = piece.Length - 1;
         char c = piece[charIndex];
@@ -40,14 +37,9 @@ public class PieceToBitmapConverter : IValueConverter
         string side = char.IsUpper(c) ? "black" : "white";
         string promote = charIndex == 0 ? "" : "_prom";
 
-        Uri uri = new($"{BasePath}/{side}{promote}_{name}.png");
+        Uri uri = new($"avares://ShogiBoard/Assets/Img/Piece/{dir}/{side}{promote}_{name}.png");
         Bitmap bitmap = new(AssetLoader.Open(uri));
-        Cache[piece] = bitmap;
+        Cache[(dir, piece)] = bitmap;
         return bitmap;
-    }
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotSupportedException();
     }
 }
