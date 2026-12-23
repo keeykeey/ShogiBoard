@@ -14,13 +14,14 @@ public partial class MainViewModel : ViewModelBase
 
     private IEngineCommunicationService EngineCommunicator { get; set; }
     private ITimerService TimerService { get; }
+    public DesignStore DesignStore { get; }
     private EngineSessionStore EngineSessionStore { get; set; }
     public TimerStore TimerStore { get; set; }
 
     public MainViewModel(
         SettingViewModel svm, PositionAnalysisViewModel pavm, GameViewModel gvm,
         IEngineCommunicationService ecs, ITimerService tservice,
-        EngineSessionStore ess, TimerStore tstore
+        DesignStore designStore, EngineSessionStore ess, TimerStore tstore
     ) {
         SettingViewModel = svm;
         GameViewModel = gvm;
@@ -28,6 +29,7 @@ public partial class MainViewModel : ViewModelBase
         CurrentContent = SettingViewModel;
         EngineCommunicator = ecs;
         TimerService = tservice;
+        DesignStore = designStore;
         EngineSessionStore = ess;
         TimerStore = tstore;
     }

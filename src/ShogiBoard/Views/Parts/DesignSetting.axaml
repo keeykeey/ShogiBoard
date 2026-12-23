@@ -40,5 +40,21 @@
                   </ComboBox.ItemTemplate>
                 </ComboBox>
               </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Board Width" FontSize="12"/>
+                <ComboBox
+                  ItemsSource="{Binding BoardSizeList}"
+                  SelectedValueBinding="{Binding Value, x:DataType=m:SelectOption}"
+                  SelectedValue="{Binding DesignStore.BoardSize}"
+                  Height="32" MinHeight="0" Width="80" FontSize="12"
+                  MaxDropDownHeight="100"
+                >
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:SelectOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
             </WrapPanel>
 </UserControl>

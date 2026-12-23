@@ -8,7 +8,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:GameViewModel"
              x:Class="ShogiBoard.Views.Pages.Game">
-            <StackPanel Width="360" Margin="20, 0, 20, 0">
+            <StackPanel Width="{Binding DesignStore.BoardWidth}" Margin="0">
               <parts:GameOperation/>
               <templates:BoardSet/>
               <parts:Playback DataContext="{Binding PlaybackViewModel}"/>
