@@ -16,6 +16,10 @@ public partial class DesignStore: ObservableObject
     public partial string PieceAssetDir { get; set; } = "Default";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BoardWidth))]
+    [NotifyPropertyChangedFor(nameof(PieceWidth))]
+    [NotifyPropertyChangedFor(nameof(PieceHeight))]
+    [NotifyPropertyChangedFor(nameof(BoardGridWidth))]
     public partial string BoardSize { get; set; } = "Default";
 
     public string BoardWidth
