@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 
 namespace ShogiBoard.ViewModels;
 

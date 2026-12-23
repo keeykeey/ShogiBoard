@@ -1,5 +1,6 @@
 using ShogiBoard.Services;
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;

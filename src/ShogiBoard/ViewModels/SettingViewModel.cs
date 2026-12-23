@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 
 namespace ShogiBoard.ViewModels;
 

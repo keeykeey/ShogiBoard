@@ -6,6 +6,7 @@ using ShogiBoard.Services;
 using ShogiBoard.ViewModels;
 using ShogiBoard.Views;
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 
 namespace ShogiBoard;
 
