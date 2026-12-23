@@ -1,5 +1,6 @@
 using ShogiBoard.Services;
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ShogiBoard.ViewModels;

@@ -1,4 +1,5 @@
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 using ShogiBoard.Services;
 using ShogiBoard.ViewModels;
 

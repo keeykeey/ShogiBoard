@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using ShogiBoard.Models;
+using ShogiBoard.Stores;
 using ShogiBoard.Helper;
 using System.Threading.Tasks;
 

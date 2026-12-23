@@ -1,7 +1,7 @@
 using System;
 using Avalonia.Controls;
 using ShogiBoard.ViewModels;
-using ShogiBoard.Models;
+using ShogiBoard.Stores;
 using System.ComponentModel;
 
 namespace ShogiBoard.Views;
