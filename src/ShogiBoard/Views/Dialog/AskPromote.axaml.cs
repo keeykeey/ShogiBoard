@@ -11,15 +11,19 @@ public partial class AskPromote : Window
         InitializeComponent();
     }
 
-    private async void OnPiecePointerPressed(object? sender, PointerPressedEventArgs e)
+    private async void OnPromote(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Image img) return;
-        string? pieceName =  img.Name;
-
         if (DataContext is AskPromoteViewModel vm)
         {
-            vm.SelectDoPromote(pieceName);
+            vm.SelectDoPromote(true);
         }
+    }
 
+    private async void OnNotPromote(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is AskPromoteViewModel vm)
+        {
+            vm.SelectDoPromote(false);
+        }
     }
 }

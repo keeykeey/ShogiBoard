@@ -240,10 +240,7 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
                 }
                 else if (movement.CanPromote(from, pos))
                 {
-                    reversePiece = await DialogService.ShowConfirmAsync(
-                        title: "Do you promote ?", message: "Do you promote ?",
-                        yes: "yes", no: "no", h: 120, w: 240
-                    );
+                    reversePiece = await DialogService.ShowAskPromoteAsync(piece: fpiece, pieceAssetDir: DesignStore.PieceAssetDir);
                 }
             }
         }

@@ -3,22 +3,41 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ShogiBoard.ViewModels"
+        xmlns:conv="using:ShogiBoard.Converters"
         x:DataType="vm:AskPromoteViewModel"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="ShogiBoard.Views.Dialog.AskPromote"
         Title="Promote ?"
-        Width="200" Height="120"
+        Width="108" Height="64"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         ShowInTaskbar="False">
-        <StackPanel Orientation="Horizontal">
-            <Image Height="32" Width="32"
-                Source="{Binding Piece, Converter={StaticResource PieceToBitmap}}"
-                Name="{Binding Piece}"
-                PointerPressed="OnPiecePointerPressed"/>
-            <Image Height="32" Width="32"
-                Source="{Binding PiecePromote, Converter={StaticResource PieceToBitmap}}"
-                Name="{Binding PiecePromote}"
-                PointerPressed="OnPiecePointerPressed"/>
+        <Window.Resources>
+          <conv:PieceToBitmapConverter x:Key="PieceToBitmap"/>
+          <conv:FlipToRotateTransformConverter x:Key="FlipToRotate"/>
+        </Window.Resources>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+          <Image
+            Height="44" Width="44"
+            PointerPressed="OnNotPromote"
+            Name="{Binding Piece}">
+            <Image.Source>
+              <MultiBinding Converter="{StaticResource PieceToBitmap}">
+                <Binding Path="Piece"/>
+                <Binding Path="PieceAssetDir"/>
+              </MultiBinding>
+            </Image.Source>
+          </Image>
+          <Image
+            Height="44" Width="44"
+            PointerPressed="OnPromote"
+            Name="{Binding PiecePromote}">
+            <Image.Source>
+              <MultiBinding Converter="{StaticResource PieceToBitmap}">
+                <Binding Path="PiecePromote"/>
+                <Binding Path="PieceAssetDir"/>
+              </MultiBinding>
+            </Image.Source>
+          </Image>
         </StackPanel>
 </Window>
