@@ -8,7 +8,7 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="ShogiBoard.Views.Dialog.AskPromote"
         Title="Promote ?"
-        Width="108" Height="64"
+        Width="{Binding Width}" Height="{Binding Height}"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         ShowInTaskbar="False">
@@ -18,7 +18,7 @@
         </Window.Resources>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
           <Image
-            Height="44" Width="44"
+            Height="{Binding PieceWidth}" Width="{Binding PieceWidth}"
             PointerPressed="OnNotPromote"
             Name="{Binding Piece}">
             <Image.Source>
@@ -29,7 +29,7 @@
             </Image.Source>
           </Image>
           <Image
-            Height="44" Width="44"
+            Height="{Binding PieceWidth}" Width="{Binding PieceWidth}"
             PointerPressed="OnPromote"
             Name="{Binding PiecePromote}">
             <Image.Source>

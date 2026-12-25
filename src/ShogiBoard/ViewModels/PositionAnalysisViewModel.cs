@@ -240,7 +240,9 @@ public partial class PositionAnalysisViewModel : ViewModelBase, IBoardSetViewMod
                 }
                 else if (movement.CanPromote(from, pos))
                 {
-                    reversePiece = await DialogService.ShowAskPromoteAsync(piece: fpiece, pieceAssetDir: DesignStore.PieceAssetDir);
+                    bool res = int.TryParse(DesignStore.PieceWidth, out int pieceWidth);
+                    if (!res) pieceWidth = 40;
+                    reversePiece = await DialogService.ShowAskPromoteAsync(piece: fpiece, pieceAssetDir: DesignStore.PieceAssetDir, pieceWidth: pieceWidth);
                 }
             }
         }

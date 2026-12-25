@@ -210,7 +210,9 @@ public partial class GameViewModel : ViewModelBase, IBoardSetViewModel
             }
             else if (movement.CanPromote(from, pos))
             {
-                playerDoPromote = await DialogService.ShowAskPromoteAsync(piece: fpiece, pieceAssetDir: DesignStore.PieceAssetDir);
+                bool res = int.TryParse(DesignStore.PieceWidth, out int pieceWidth);
+                if (!res) pieceWidth = 40;
+                playerDoPromote = await DialogService.ShowAskPromoteAsync(piece: fpiece, pieceAssetDir: DesignStore.PieceAssetDir, pieceWidth: pieceWidth);
             }
         }
         else if (MoveFrom is PieceStandPosition) { /* Nothing need to do */ }

@@ -3,16 +3,31 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ShogiBoard.ViewModels;
 
-public partial class AskPromoteViewModel(
-    Window dialog,
-    string piece,
-    string pieceAssetDir
-    ) : ViewModelBase
+public partial class AskPromoteViewModel : ViewModelBase
 {
-    public Window Dialog = dialog;
-    public string Piece { get; } = piece;
-    public string PiecePromote { get; } = $"+{piece}";
-    public string PieceAssetDir { get; set; } = pieceAssetDir;
+    public Window Dialog;
+    public string Piece { get; }
+    public string PiecePromote { get; }
+    public string PieceAssetDir { get; set; }
+    public int Width { get; }
+    public int Height { get; }
+    public int PieceWidth { get; }
+
+    public AskPromoteViewModel(
+        Window dialog,
+        string piece,
+        string pieceAssetDir,
+        int pieceWidth)
+    {
+        Dialog = dialog;
+        string _piece = piece.Length > 0 ? char.ToUpper(piece[0]).ToString() : " ";
+        Piece = _piece;
+        PiecePromote = $"+{_piece}";
+        PieceAssetDir = pieceAssetDir;
+        Width = pieceWidth * 2 + 20;
+        Height = pieceWidth * 2 + 20;
+        PieceWidth = pieceWidth;
+    }
 
     [RelayCommand]
     private void ClickPromote() => Dialog.Close(true);
