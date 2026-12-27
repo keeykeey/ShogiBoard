@@ -11,7 +11,7 @@ namespace ShogiBoard.Services;
 public interface IDialogService
 {
     Task<bool> ShowConfirmAsync(string title, string message, string yes, string no, int h, int w);
-    Task<bool> ShowAskPromoteAsync(string piece);
+    Task<bool> ShowAskPromoteAsync(string piece, string pieceAssetDir, int pieceWidth);
     Task<bool> ShowMessageAsync(string title, string message, string onCloseText, int h, int w);
 }
 
@@ -48,7 +48,7 @@ public class DialogService : IDialogService
         return result;
     }
 
-    public async Task<bool> ShowAskPromoteAsync(string piece)
+    public async Task<bool> ShowAskPromoteAsync(string piece, string pieceAssetDir, int pieceWidth)
     {
         Window? ownerWindow = null;
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -61,7 +61,9 @@ public class DialogService : IDialogService
         var dialog = new AskPromote();
         var vm = new AskPromoteViewModel(
             dialog:dialog,
-            piece: piece
+            piece: piece,
+            pieceAssetDir: pieceAssetDir,
+            pieceWidth: pieceWidth
         );
         dialog.DataContext = vm;
         bool result = await dialog.ShowDialog<bool>(ownerWindow);
