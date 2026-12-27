@@ -7,7 +7,6 @@
         x:DataType="vm:AskPromoteViewModel"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="ShogiBoard.Views.Dialog.AskPromote"
-        Title="Promote ?"
         Width="{Binding Width}" Height="{Binding Height}"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
